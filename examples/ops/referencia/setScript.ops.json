@@ -1,0 +1,3 @@
+{ "ops": [ { "op": "setScript", "match": { "title": "[INPUT] Número do pedido" }, "expect": 1,
+             "action": "Validar pedido", "sourceFile": "../../scripts/validarPedidoTolerante.js",
+             "inputVariables": ["numeroPedido"], "outputVariable": "pedidoValido" } ] }

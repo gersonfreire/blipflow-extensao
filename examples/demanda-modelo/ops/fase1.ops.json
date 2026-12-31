@@ -1,0 +1,7 @@
+{
+  "nome": "Chamado 000000 · Fase 1",
+  "ops": [
+    { "op": "replaceText", "match": { "title": "TÍTULO EXATO DO BLOCO" }, "expect": 1,
+      "find": "texto antigo", "with": "texto novo" }
+  ]
+}

@@ -1,0 +1,4 @@
+{ "ops": [ { "op": "addAction", "match": { "title": "Status do pedido" }, "expect": 1,
+             "where": "entering", "position": "first",
+             "action": { "type": "TrackEvent", "$title": "Registro pedido consultado",
+                         "settings": { "category": "pedido", "action": "consultado", "extras": {} } } } ] }

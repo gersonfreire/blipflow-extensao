@@ -1,0 +1,92 @@
+{
+  "nome": "Loja Exemplo",
+  "descricao": "Subbot sintético da Loja Exemplo. Gere com: node bin/blipflow.js subbot gerar examples/subbot/loja.subbot.json --out trabalho/loja-subbot.json",
+  "inicio": "Início",
+  "roteiro": "loja.roteiro.json",
+  "blocos": [
+    {
+      "titulo": "Início",
+      "proximo": "Boas-vindas"
+    },
+    {
+      "titulo": "[INPUT] Menu principal",
+      "mensagens": ["Como posso ajudar?"],
+      "menu": "../menu-loja.json",
+      "entrada": "respostaMenu",
+      "opcoes": {
+        "horarios": "Horários",
+        "pedido": "[INPUT] Número do pedido",
+        "atendente": "Falar com atendente"
+      },
+      "proximo": "Opção inválida"
+    },
+    {
+      "titulo": "Horários",
+      "mensagens": ["Funcionamos de segunda a sábado, das 9h às 18h."],
+      "proximo": "[INPUT] Menu principal"
+    },
+    {
+      "titulo": "[INPUT] Número do pedido",
+      "mensagens": ["Qual é o número do pedido? Ele começa com PED, por exemplo PED12345."],
+      "entrada": "numeroPedido",
+      "saidas": [
+        { "quando": { "variavel": "numeroPedido", "comparacao": "matches", "valores": ["^[Pp][Ee][Dd]\\d{5}$"] }, "para": "Consultar pedido" }
+      ],
+      "depois": [
+        { "script": { "arquivo": "scripts/normalizar-pedido.js", "entradas": ["numeroPedido"], "saida": "pedidoNormalizado", "titulo": "Normalizar pedido" } }
+      ],
+      "proximo": "Pedido não encontrado"
+    },
+    {
+      "titulo": "Consultar pedido",
+      "antes": [
+        { "http": { "metodo": "GET", "url": "https://api.lojaexemplo.com.br/pedidos/{{pedidoNormalizado}}", "cabecalhos": { "Authorization": "{{resource.tokenLoja}}" }, "status": "statusPedido", "resposta": "respostaPedido", "titulo": "Consultar pedido na API" } },
+        { "script": { "arquivo": "scripts/ler-situacao.js", "entradas": ["respostaPedido"], "saida": "situacaoPedido", "titulo": "Ler situação" } }
+      ],
+      "saidas": [
+        { "quando": { "variavel": "situacaoPedido", "valores": ["erro"] }, "para": "Falha na consulta" },
+        { "quando": { "variavel": "statusPedido", "valores": ["200"] }, "para": "Status do pedido" },
+        { "quando": { "variavel": "statusPedido", "valores": ["404"] }, "para": "Pedido não localizado" }
+      ],
+      "proximo": "Falha na consulta"
+    },
+    {
+      "titulo": "Status do pedido",
+      "mensagens": ["Seu pedido {{pedidoNormalizado}} está {{situacaoPedido}}."],
+      "proximo": "[INPUT] Menu principal"
+    },
+    {
+      "titulo": "Pedido não encontrado",
+      "mensagens": ["Não reconheci esse número. Ele começa com PED e tem 5 números."],
+      "proximo": "[INPUT] Número do pedido"
+    },
+    {
+      "titulo": "Pedido não localizado",
+      "mensagens": ["Não achei o pedido {{pedidoNormalizado}}. Confira o número."],
+      "proximo": "[INPUT] Número do pedido"
+    },
+    {
+      "titulo": "Falha na consulta",
+      "mensagens": ["Não consegui consultar o pedido agora. Vou passar você para o atendimento."],
+      "definir": { "fila": "atendimento-geral" },
+      "redirecionar": true
+    },
+    {
+      "titulo": "Falar com atendente",
+      "mensagens": ["Vou passar você para o atendimento."],
+      "definir": { "fila": "atendimento-geral" },
+      "redirecionar": true
+    },
+    {
+      "titulo": "Opção inválida",
+      "mensagens": ["Não entendi. Escolha uma das opções."],
+      "proximo": "[INPUT] Menu principal"
+    },
+    {
+      "titulo": "Boas-vindas",
+      "mensagens": ["Olá! Aqui é a Loja Exemplo."],
+      "registro": { "categoria": "loja", "acao": "inicio" },
+      "proximo": "[INPUT] Menu principal"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "nome": "[INPUT] Menu do chamado",
+  "botao": "Ver opções",
+  "opcoes": [
+    { "titulo": "Opção A", "descricao": "Descreva a opção em até 72 caracteres", "valor": "opcao_a" },
+    { "titulo": "Opção B", "descricao": "Descreva a opção em até 72 caracteres", "valor": "opcao_b" }
+  ]
+}

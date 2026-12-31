@@ -1,0 +1,29 @@
+{
+  "_fonte": "O que o demanda check confere nesta pasta. Valores esperados: referências ao requisitos.json. Formato: docs/referencia/demanda-json.md.",
+  "demanda": "000000",
+  "titulo": "Título do chamado",
+  "requisitos": "requisitos.json",
+  "recursos": [
+    { "descricao": "Recurso exemploLista igual à especificação",
+      "valor": { "recurso": "exemploLista" },
+      "esperado": { "requisito": "codigos_por_opcao" } },
+    { "descricao": "Recurso exemploLista tem uma lista para cada opção do menu",
+      "valor": { "recurso": "exemploLista" },
+      "esperado": { "requisito": "menu_ordem_valores" }, "comparar": "chaves" }
+  ],
+  "scripts": [
+    { "arquivo": "exemplo.js", "saida": "json", "casos": [
+      { "paraCada": { "requisito": "codigos_por_opcao" },
+        "descricao": "opção $chave devolve os códigos da especificação", "args": ["$chave"], "esperado": "$valor" },
+      { "descricao": "opção que não existe devolve lista vazia", "args": ["opcao_inexistente"], "esperado": [] }
+    ] }
+  ],
+  "menus": [
+    { "arquivo": "menu.json",
+      "ordem": { "requisito": "menu_ordem_valores" },
+      "respostas": { "1": "opcao_a", "opcao b": "opcao_b", "3": null } }
+  ],
+  "pendencias": [
+    "modelo: troque os exemplos (opcao_a, exemploLista, exemplo.js) pelos artefatos do chamado e apague esta pendência"
+  ]
+}

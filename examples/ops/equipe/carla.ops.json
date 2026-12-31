@@ -1,0 +1,2 @@
+{ "nome": "Carla: horário diferente do da Ana (gera conflito)", "ops": [
+  { "op": "replaceText", "match": { "title": "Horários" }, "expect": 1, "find": "das 9h às 18h", "with": "das 10h às 19h" } ] }

@@ -1,0 +1,908 @@
+{
+  "name": "blipflow",
+  "displayName": "Blipflow",
+  "description": "Edita os scripts, simula conversas, roda roteiros, compara e desenha fluxos do Builder do Blip dentro do VS Code, com um editor de subbot com pré-visualização; baixa e grava o rascunho de bots DEV e HMG com simulação e confirmação, com as chaves no cofre do sistema; guia o roteiro de teste no bot DEV passo a passo e monta a tabela de resultados.",
+  "version": "0.13.0",
+  "publisher": "gersonfreire",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "blip",
+    "builder",
+    "chatbot",
+    "whatsapp"
+  ],
+  "icon": "media/blipflow.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:javascript",
+    "workspaceContains:**/*.roteiro.json",
+    "workspaceContains:bots.json",
+    "workspaceContains:**/biblioteca.json"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Em pasta não confiável a extensão só lê: não simula conversas, não roda roteiros nem o demanda check, porque eles executam os scripts do fluxo, e não fala com o Blip."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Os scripts são abertos como arquivos no disco, para o IntelliSense do JavaScript funcionar."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "blipflow",
+          "title": "Blipflow",
+          "icon": "media/blipflow.svg"
+        }
+      ]
+    },
+    "views": {
+      "blipflow": [
+        {
+          "id": "blipflow.arvore",
+          "name": "Fluxo",
+          "icon": "media/blipflow.svg"
+        },
+        {
+          "id": "blipflow.bots",
+          "name": "Bots",
+          "icon": "media/blipflow.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "blipflow.arvore",
+        "contents": "Abra um fluxo do Builder (o .json do pull ou do botão \"Baixar fluxo\") para ver os blocos, as ações, os scripts, as saídas e os Recursos.\nNão precisa de pasta aberta.\n[Abrir fluxo](command:blipflow.abrirFluxo)"
+      },
+      {
+        "view": "blipflow.bots",
+        "contents": "Esta pasta não tem bots.json. Ele diz o id e o ambiente (dev, hmg ou prd) de cada bot; as chaves ficam no cofre do sistema, nunca no arquivo.\n[Criar bots.json](command:blipflow.criarBotsJson)\nJá tem as chaves num .env (o do CLI)? Importe os bots dele.\n[Importar bots de um .env](command:blipflow.importarChavesDoEnv)",
+        "when": "blipflow.semBotsJson && workspaceFolderCount != 0"
+      },
+      {
+        "view": "blipflow.bots",
+        "contents": "Nenhuma pasta aberta. Dá para importar os bots de um .env (o do CLI) e baixar fluxos daqui mesmo; as chaves ficam no cofre do sistema, nunca em arquivo.\n[Importar bots de um .env](command:blipflow.importarChavesDoEnv)\n[Criar bots.json](command:blipflow.criarBotsJson)\nGravar no bot (push) pede uma pasta aberta, para guardar a base e os backups.\n[Abrir pasta](command:vscode.openFolder)",
+        "when": "blipflow.semBotsJson && workspaceFolderCount == 0"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "blipflow.subbot",
+        "displayName": "Editor do subbot (Blipflow)",
+        "selector": [
+          {
+            "filenamePattern": "*.subbot.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "blipflow.abrirFluxo",
+        "title": "Abrir fluxo na árvore",
+        "category": "Blipflow",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "blipflow.atualizar",
+        "title": "Atualizar árvore",
+        "category": "Blipflow",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "blipflow.abrirScript",
+        "title": "Abrir script",
+        "category": "Blipflow",
+        "icon": "$(code)"
+      },
+      {
+        "command": "blipflow.irPara",
+        "title": "Ir para o trecho no JSON",
+        "category": "Blipflow",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "blipflow.irParaAcaoDoScript",
+        "title": "Ir para a ação no fluxo",
+        "category": "Blipflow",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "blipflow.irParaDestino",
+        "title": "Ir para o bloco de destino",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.conversar",
+        "title": "Simular conversa",
+        "category": "Blipflow",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "blipflow.cenarioNaConversa",
+        "title": "Abrir cenário no painel de conversa",
+        "category": "Blipflow",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "blipflow.compararFluxos",
+        "title": "Comparar fluxos (diff)",
+        "category": "Blipflow",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "blipflow.compararConversas",
+        "title": "Comparar conversas (antes e depois)",
+        "category": "Blipflow",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "blipflow.gerarDiffMd",
+        "title": "Gerar diff --md (Markdown para o card)",
+        "category": "Blipflow",
+        "icon": "$(markdown)"
+      },
+      {
+        "command": "blipflow.aplicarOps",
+        "title": "Aplicar operações (apply)",
+        "category": "Blipflow",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "blipflow.mesclar",
+        "title": "Juntar cópias do fluxo (merge)",
+        "category": "Blipflow",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "blipflow.abrirConflitos",
+        "title": "Escolher nos conflitos do merge",
+        "category": "Blipflow",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "blipflow.gerarSubbot",
+        "title": "Gerar subbot (subbot gerar)",
+        "category": "Blipflow",
+        "icon": "$(symbol-structure)"
+      },
+      {
+        "command": "blipflow.migrar",
+        "title": "Atualizar para o formato novo (migrar)",
+        "category": "Blipflow",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "blipflow.usosDaVariavel",
+        "title": "Usos de uma variável",
+        "category": "Blipflow",
+        "icon": "$(references)"
+      },
+      {
+        "command": "blipflow.renomearVariavel",
+        "title": "Renomear variável em todos os usos",
+        "category": "Blipflow",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "blipflow.prepararRelease",
+        "title": "Preparar release da extensão (preparar-release)",
+        "category": "Blipflow",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "blipflow.gerarMenu",
+        "title": "Gerar menu (menu)",
+        "category": "Blipflow",
+        "icon": "$(list-ordered)"
+      },
+      {
+        "command": "blipflow.checarDemanda",
+        "title": "Conferir demanda (demanda check)",
+        "category": "Blipflow",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "blipflow.desenharFluxo",
+        "title": "Desenhar o fluxo",
+        "category": "Blipflow",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "blipflow.mostrarNoDesenho",
+        "title": "Mostrar no desenho",
+        "category": "Blipflow",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "blipflow.editarSubbot",
+        "title": "Editar subbot no formulário",
+        "category": "Blipflow",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "blipflow.novaFuncaoBiblioteca",
+        "title": "Nova função da Biblioteca",
+        "category": "Blipflow",
+        "icon": "$(symbol-function)"
+      },
+      {
+        "command": "blipflow.conferirBiblioteca",
+        "title": "Conferir Biblioteca de funções",
+        "category": "Blipflow",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "blipflow.bots.atualizar",
+        "title": "Atualizar bots",
+        "category": "Blipflow",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "blipflow.criarBotsJson",
+        "title": "Criar bots.json",
+        "category": "Blipflow",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "blipflow.criarBotSimulado",
+        "title": "Criar bot no simulador",
+        "category": "Blipflow",
+        "icon": "$(add)"
+      },
+      {
+        "command": "blipflow.ligarSimulador",
+        "title": "Ligar o simulador",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.abrirPaginaDoSimulador",
+        "title": "Abrir a página do simulador",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.adicionarChave",
+        "title": "Adicionar chave do bot",
+        "category": "Blipflow",
+        "icon": "$(key)"
+      },
+      {
+        "command": "blipflow.importarChavesDoEnv",
+        "title": "Importar bots de um arquivo .env",
+        "category": "Blipflow",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "blipflow.esquecerChave",
+        "title": "Esquecer chave do bot",
+        "category": "Blipflow",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "blipflow.doctor",
+        "title": "Conferir conexão (doctor)",
+        "category": "Blipflow",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "blipflow.pull",
+        "title": "Baixar do bot (pull)",
+        "category": "Blipflow",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "blipflow.backup",
+        "title": "Backup completo do bot",
+        "category": "Blipflow",
+        "icon": "$(archive)"
+      },
+      {
+        "command": "blipflow.procurarNosBots",
+        "title": "Procurar em todos os bots",
+        "category": "Blipflow",
+        "icon": "$(search)"
+      },
+      {
+        "command": "blipflow.compararBots",
+        "title": "Comparar com outro bot",
+        "category": "Blipflow",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "blipflow.verificarBackup",
+        "title": "Verificar backup (offline)",
+        "category": "Blipflow",
+        "icon": "$(verified)"
+      },
+      {
+        "command": "blipflow.recursosPull",
+        "title": "Baixar Recursos (recursos pull)",
+        "category": "Blipflow",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "blipflow.prepararConversa",
+        "title": "Preparar conversa",
+        "category": "Blipflow",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "blipflow.push",
+        "title": "Gravar fluxo ou ações globais no rascunho (push)",
+        "category": "Blipflow",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "blipflow.conferirPush",
+        "title": "Conferir o último push (o rascunho ainda é o enviado?)",
+        "category": "Blipflow",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "blipflow.desfazerPush",
+        "title": "Desfazer o último push (volta o rascunho ao que era)",
+        "category": "Blipflow",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "blipflow.pararVigia",
+        "title": "Parar a vigia do rascunho depois do push",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.rascunhoNoBuilder",
+        "title": "Rascunho no Builder: mudou desde o último pull ou push?",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.recursosPush",
+        "title": "Gravar Recursos (recursos push)",
+        "category": "Blipflow",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "blipflow.roteiroDev",
+        "title": "Roteiro do bot DEV (teste-no-dev.md passo a passo)",
+        "category": "Blipflow",
+        "icon": "$(checklist)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "blipflow.procurarNosBots",
+          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "group": "navigation@0"
+        },
+        {
+          "command": "blipflow.abrirFluxo",
+          "when": "view == blipflow.arvore",
+          "group": "navigation@1"
+        },
+        {
+          "command": "blipflow.atualizar",
+          "when": "view == blipflow.arvore",
+          "group": "navigation@2"
+        },
+        {
+          "command": "blipflow.conversar",
+          "when": "view == blipflow.arvore && blipflow.temFluxo",
+          "group": "navigation@3"
+        },
+        {
+          "command": "blipflow.compararFluxos",
+          "when": "view == blipflow.arvore && blipflow.temFluxo",
+          "group": "navigation@4"
+        },
+        {
+          "command": "blipflow.desenharFluxo",
+          "when": "view == blipflow.arvore && blipflow.temFluxo",
+          "group": "navigation@5"
+        },
+        {
+          "command": "blipflow.doctor",
+          "when": "view == blipflow.bots && blipflow.temBots && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
+        {
+          "command": "blipflow.bots.atualizar",
+          "when": "view == blipflow.bots",
+          "group": "navigation@2"
+        },
+        {
+          "command": "blipflow.importarChavesDoEnv",
+          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "group": "1_chaves@1"
+        },
+        {
+          "command": "blipflow.criarBotSimulado",
+          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "group": "1_chaves@3"
+        },
+        {
+          "command": "blipflow.ligarSimulador",
+          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "group": "1_simulador@1"
+        },
+        {
+          "command": "blipflow.abrirPaginaDoSimulador",
+          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "group": "1_simulador@2"
+        },
+        {
+          "command": "blipflow.esquecerChave",
+          "when": "view == blipflow.bots",
+          "group": "1_chaves@2"
+        },
+        {
+          "command": "blipflow.verificarBackup",
+          "when": "view == blipflow.bots",
+          "group": "2_backup@1"
+        },
+        {
+          "command": "blipflow.roteiroDev",
+          "when": "view == blipflow.bots && blipflow.temBots && isWorkspaceTrusted",
+          "group": "3_roteiro@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "blipflow.abrirScript",
+          "when": "view == blipflow.arvore && viewItem == script",
+          "group": "inline"
+        },
+        {
+          "command": "blipflow.irPara",
+          "when": "view == blipflow.arvore && viewItem =~ /^(script|acao|bloco|saida)$/",
+          "group": "navigation"
+        },
+        {
+          "command": "blipflow.renomearVariavel",
+          "when": "view == blipflow.arvore && viewItem == variavel && isWorkspaceTrusted",
+          "group": "navigation"
+        },
+        {
+          "command": "blipflow.irParaDestino",
+          "when": "view == blipflow.arvore && viewItem == saida",
+          "group": "navigation"
+        },
+        {
+          "command": "blipflow.mostrarNoDesenho",
+          "when": "view == blipflow.arvore && viewItem == bloco",
+          "group": "navigation@2"
+        },
+        {
+          "command": "blipflow.pull",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "group": "inline@1"
+        },
+        {
+          "command": "blipflow.push",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "inline@2"
+        },
+        {
+          "command": "blipflow.desfazerPush",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "inline@3"
+        },
+        {
+          "command": "blipflow.adicionarChave",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\./ && isWorkspaceTrusted",
+          "group": "1_chave@1"
+        },
+        {
+          "command": "blipflow.esquecerChave",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/",
+          "group": "1_chave@2"
+        },
+        {
+          "command": "blipflow.doctor",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "group": "2_ler@1"
+        },
+        {
+          "command": "blipflow.pull",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "group": "2_ler@2"
+        },
+        {
+          "command": "blipflow.backup",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "group": "2_ler@3"
+        },
+        {
+          "command": "blipflow.recursosPull",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "group": "2_ler@4"
+        },
+        {
+          "command": "blipflow.prepararConversa",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "2_ler@5"
+        },
+        {
+          "command": "blipflow.compararBots",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "group": "2_ler@6"
+        },
+        {
+          "command": "blipflow.prepararConversa",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "inline@4"
+        },
+        {
+          "command": "blipflow.push",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "3_gravar@1"
+        },
+        {
+          "command": "blipflow.conferirPush",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "3_gravar@3"
+        },
+        {
+          "command": "blipflow.desfazerPush",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "3_gravar@4"
+        },
+        {
+          "command": "blipflow.recursosPush",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "group": "3_gravar@2"
+        },
+        {
+          "command": "blipflow.roteiroDev",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.dev\\./ && isWorkspaceTrusted",
+          "group": "4_roteiro@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "blipflow.irParaAcaoDoScript",
+          "when": "blipflow.scriptAberto",
+          "group": "navigation"
+        },
+        {
+          "command": "blipflow.conversar",
+          "when": "blipflow.fluxoAtivo",
+          "group": "navigation@1"
+        },
+        {
+          "command": "blipflow.desenharFluxo",
+          "when": "blipflow.fluxoAtivo",
+          "group": "navigation@2"
+        },
+        {
+          "command": "blipflow.editarSubbot",
+          "when": "resourceFilename =~ /\\.subbot\\.json$/ && activeCustomEditorId != 'blipflow.subbot'",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "blipflow.usosDaVariavel",
+          "when": "blipflow.fluxoAtivo",
+          "group": "1_blipflow@1"
+        },
+        {
+          "command": "blipflow.renomearVariavel",
+          "when": "isWorkspaceTrusted && blipflow.fluxoAtivo || isWorkspaceTrusted && resourceFilename =~ /\\.subbot\\.json$/",
+          "group": "1_blipflow@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "blipflow.usosDaVariavel",
+          "when": "blipflow.temFluxo"
+        },
+        {
+          "command": "blipflow.renomearVariavel",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "blipflow.abrirScript",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.irPara",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.irParaDestino",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.irParaAcaoDoScript",
+          "when": "blipflow.scriptAberto"
+        },
+        {
+          "command": "blipflow.cenarioNaConversa",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.prepararRelease",
+          "when": "isWorkspaceTrusted && blipflow.temExtensao"
+        },
+        {
+          "command": "blipflow.bots.atualizar",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.adicionarChave",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.importarChavesDoEnv",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "blipflow.doctor",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.pull",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.backup",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.recursosPull",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.prepararConversa",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.push",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.conferirPush",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.desfazerPush",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.pararVigia",
+          "when": "blipflow.vigiando"
+        },
+        {
+          "command": "blipflow.rascunhoNoBuilder",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.recursosPush",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.roteiroDev",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.mostrarNoDesenho",
+          "when": "false"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "blipflow.conversar",
+          "when": "resourceExtname == .json && !(resourceFilename =~ /\\.(ops|subbot|roteiro|escolhas)\\.json$/)",
+          "group": "7_blipflow@1"
+        },
+        {
+          "command": "blipflow.compararFluxos",
+          "when": "resourceExtname == .json && listMultiSelection",
+          "group": "7_blipflow@2"
+        },
+        {
+          "command": "blipflow.compararConversas",
+          "when": "resourceExtname == .json && listMultiSelection",
+          "group": "7_blipflow@2"
+        },
+        {
+          "command": "blipflow.aplicarOps",
+          "when": "resourceFilename =~ /\\.ops\\.json$/",
+          "group": "7_blipflow@3"
+        },
+        {
+          "command": "blipflow.abrirConflitos",
+          "when": "resourceFilename =~ /\\.escolhas\\.json$/",
+          "group": "7_blipflow@3"
+        },
+        {
+          "command": "blipflow.gerarSubbot",
+          "when": "resourceFilename =~ /\\.subbot\\.json$/",
+          "group": "7_blipflow@4"
+        },
+        {
+          "command": "blipflow.migrar",
+          "when": "resourceFilename =~ /\\.(subbot|roteiro)\\.json$/",
+          "group": "7_blipflow@4"
+        },
+        {
+          "command": "blipflow.gerarMenu",
+          "when": "resourceFilename =~ /^menu.*\\.json$|\\.menu\\.json$/",
+          "group": "7_blipflow@5"
+        },
+        {
+          "command": "blipflow.checarDemanda",
+          "when": "explorerResourceIsFolder || resourceFilename == demanda.json",
+          "group": "7_blipflow@6"
+        },
+        {
+          "command": "blipflow.verificarBackup",
+          "when": "explorerResourceIsFolder && resourceFilename =~ /_completo_/",
+          "group": "7_blipflow@7"
+        },
+        {
+          "command": "blipflow.desenharFluxo",
+          "when": "resourceExtname == .json && !listMultiSelection && !(resourceFilename =~ /\\.(ops|subbot|roteiro|menu|escolhas)\\.json$/)",
+          "group": "7_blipflow@8"
+        },
+        {
+          "command": "blipflow.editarSubbot",
+          "when": "resourceFilename =~ /\\.subbot\\.json$/",
+          "group": "7_blipflow@9"
+        },
+        {
+          "command": "blipflow.importarChavesDoEnv",
+          "when": "isWorkspaceTrusted && resourceFilename =~ /^\\.env/",
+          "group": "7_blipflow@9"
+        },
+        {
+          "command": "blipflow.novaFuncaoBiblioteca",
+          "when": "explorerResourceIsFolder || resourceFilename == biblioteca.json",
+          "group": "7_blipflow@10"
+        },
+        {
+          "command": "blipflow.conferirBiblioteca",
+          "when": "resourceFilename == biblioteca.json || explorerResourceIsFolder && resourceFilename == biblioteca",
+          "group": "7_blipflow@11"
+        }
+      ],
+      "testing/item/context": [
+        {
+          "command": "blipflow.cenarioNaConversa",
+          "when": "controllerId == blipflow.roteiros && testId =~ /#\\d+$/",
+          "group": "blipflow"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Blipflow",
+      "properties": {
+        "blipflow.simulador.caminho": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "A pasta do blipflow-simulador (caminho inteiro), para o comando Ligar o simulador. Vazio: a pasta blipflow-simulador ao lado da que está aberta ou, sem ela, o comando blipflow-simulador instalado."
+        },
+        "blipflow.diagnosticos.ativos": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mostra no painel Problemas os achados do validar, do lint-fluxo e do lint-script."
+        },
+        "blipflow.diagnosticos.atrasoMs": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "description": "Espera, em milissegundos, depois da última alteração antes de conferir o fluxo ou o script de novo."
+        },
+        "blipflow.push.vigiarMinutos": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Depois de um push, por quantos minutos a extensão relê o rascunho do bot (a cada 30 s) e avisa se ele deixar de ser o que foi enviado, como quando uma aba do Builder aberta antes do push salva por cima. 0 desliga."
+        },
+        "blipflow.rascunho.conferirMinutos": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "maximum": 240,
+          "description": "De quantos em quantos minutos a extensão lê o rascunho do bot acompanhado para mostrar na barra de status se ele mudou no Builder desde o último pull ou push. Só lê com a janela do VS Code em uso, um bot por vez. 0 desliga o indicador."
+        }
+      }
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": [
+          "*.subbot.json",
+          "subbot.json"
+        ],
+        "url": "./esquemas/subbot.schema.json"
+      },
+      {
+        "fileMatch": [
+          "*.roteiro.json",
+          "roteiro.json"
+        ],
+        "url": "./esquemas/roteiro.schema.json"
+      },
+      {
+        "fileMatch": [
+          "conversa-preparada/*/respostas-http.json"
+        ],
+        "url": "./esquemas/respostas-http.schema.json"
+      },
+      {
+        "fileMatch": [
+          "conversa-preparada/*/valores.json"
+        ],
+        "url": "./esquemas/valores.schema.json"
+      },
+      {
+        "fileMatch": [
+          "servicos-roteador.json"
+        ],
+        "url": "./esquemas/servicos-roteador.schema.json"
+      },
+      {
+        "fileMatch": [
+          "menu.json",
+          "menu-*.json",
+          "*.menu.json"
+        ],
+        "url": "./esquemas/menu.schema.json"
+      },
+      {
+        "fileMatch": [
+          "demanda.json"
+        ],
+        "url": "./esquemas/demanda.schema.json"
+      },
+      {
+        "fileMatch": [
+          "*.ops.json"
+        ],
+        "url": "./esquemas/ops.schema.json"
+      },
+      {
+        "fileMatch": [
+          "biblioteca.json"
+        ],
+        "url": "./esquemas/biblioteca.schema.json"
+      }
+    ]
+  },
+  "scripts": {
+    "verificar": "tsc --noEmit -p . && tsc -p testes/tipos/jsconfig.json",
+    "build": "node build.js",
+    "test": "node build.js --testes && node testes/rodar.js",
+    "teste:integracao": "node build.js && node testes-integracao/rodar.js",
+    "pacote": "node build.js --producao && vsce package --no-dependencies --allow-missing-repository --readme-path README-loja.md --out blipflow.vsix",
+    "conferir-release": "node conferir-release.js"
+  },
+  "devDependencies": {
+    "@types/node": "18.19.130",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

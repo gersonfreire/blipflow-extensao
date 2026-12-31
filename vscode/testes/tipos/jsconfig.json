@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "target": "es2022", "lib": ["es2022"], "allowJs": true, "checkJs": true, "noEmit": true, "strict": true, "types": [] },
+  "files": ["exemplo-v2.js", "../../tipos/blip-script-v2.d.ts"]
+}

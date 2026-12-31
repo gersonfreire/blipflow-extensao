@@ -1,0 +1,102 @@
+{
+  "descricao": "Roteiro de antes da 0.4.1 (sem a primeira mensagem que abre a conversa), guardado para o teste de compatibilidade.",
+  "variaveis": { "objRoteador": { "destination": "roteador@msging.net" } },
+  "recursos": "../../examples/subbot/recursos",
+  "http": [
+    { "uri": "/pedidos/PED12345", "status": 200, "corpo": { "situacao": "em separação" } },
+    { "uri": "/pedidos/PED00001", "status": 200, "corpo": { "situacao": "a caminho" } },
+    { "uri": "/pedidos/PED99999", "status": 404, "corpo": { "erro": "não encontrado" } },
+    { "uri": "/pedidos/PED50000", "status": 500, "corpo": "" },
+    { "uri": "/pedidos/PED70000", "status": 200, "corpo": "<html><body>Serviço em manutenção</body></html>" }
+  ],
+  "cenarios": [
+    {
+      "nome": "Horários pelo número",
+      "respostas": ["1"],
+      "esperado": {
+        "caminho": ["Início", "[INPUT] Menu principal", "Horários", "[INPUT] Menu principal"],
+        "mensagens": ["das 9h às 18h"],
+        "variaveis": { "respostaMenuOpcao": "horarios" },
+        "fim": "aguardando",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Horários escrito por extenso, com acento",
+      "respostas": ["Horários"],
+      "esperado": { "passaPor": ["Horários"], "variaveis": { "respostaMenuOpcao": "horarios" } }
+    },
+    {
+      "nome": "Pedido válido",
+      "respostas": ["2", "PED12345"],
+      "esperado": {
+        "passaPor": ["[INPUT] Número do pedido", "Consultar pedido", "Status do pedido"],
+        "naoPassaPor": ["Pedido não encontrado"],
+        "mensagens": ["Seu pedido PED12345 está em separação"],
+        "variaveis": { "pedidoNormalizado": "PED12345", "statusPedido": "200" },
+        "terminaEm": "[INPUT] Menu principal",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Pedido com formato errado e depois certo",
+      "respostas": ["rastrear", "PED-12", "ped00001"],
+      "esperado": {
+        "passaPor": ["Pedido não encontrado", "Status do pedido"],
+        "mensagens": ["Não reconheci esse número", "Seu pedido PED00001 está a caminho"],
+        "variaveis": { "pedidoNormalizado": "PED00001" }
+      }
+    },
+    {
+      "nome": "Opção que não existe volta ao menu",
+      "respostas": ["9"],
+      "esperado": {
+        "caminho": ["Início", "[INPUT] Menu principal", "Opção inválida", "[INPUT] Menu principal"],
+        "variaveis": { "respostaMenuOpcao": "invalida" },
+        "fim": "aguardando"
+      }
+    },
+    {
+      "nome": "Falar com atendente volta ao roteador",
+      "respostas": ["3"],
+      "esperado": {
+        "passaPor": ["Falar com atendente"],
+        "variaveis": { "fila": "atendimento-geral" },
+        "fim": "redirect",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Pedido que a API não encontra",
+      "respostas": ["2", "PED99999"],
+      "esperado": {
+        "passaPor": ["Consultar pedido", "Pedido não localizado"],
+        "naoPassaPor": ["Status do pedido"],
+        "mensagens": ["Não achei o pedido PED99999"],
+        "terminaEm": "[INPUT] Número do pedido",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "API fora do ar leva ao atendimento",
+      "respostas": ["2", "PED50000"],
+      "esperado": {
+        "terminaEm": "Falha na consulta",
+        "variaveis": { "statusPedido": "500", "fila": "atendimento-geral" },
+        "fim": "redirect"
+      }
+    },
+    {
+      "nome": "Resposta em HTML não trava a conversa",
+      "respostas": ["2", "PED70000"],
+      "esperado": {
+        "passaPor": ["Consultar pedido"],
+        "naoPassaPor": ["Status do pedido"],
+        "terminaEm": "Falha na consulta",
+        "variaveis": { "statusPedido": "200", "situacaoPedido": "erro", "fila": "atendimento-geral" },
+        "fim": "redirect",
+        "semAvisos": true
+      }
+    }
+  ]
+}

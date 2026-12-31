@@ -1,0 +1,9 @@
+{
+  "nome": "[INPUT] Menu principal",
+  "botao": "Ver opções",
+  "opcoes": [
+    { "titulo": "Horários", "descricao": "Dias e horários de funcionamento da loja", "valor": "horarios", "aliases": ["horario", "que horas abre"] },
+    { "titulo": "Acompanhar pedido", "descricao": "Situação de um pedido já feito", "valor": "pedido", "aliases": ["pedido", "rastrear"] },
+    { "titulo": "Falar com atendente", "descricao": "Transferir a conversa para uma pessoa", "valor": "atendente", "aliases": ["atendente", "humano"] }
+  ]
+}

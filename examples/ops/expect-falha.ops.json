@@ -1,0 +1,7 @@
+{
+  "nome": "Exemplo de expect que para a execução",
+  "ops": [
+    { "op": "replaceText", "match": { "titleIncludes": "pedido" }, "expect": 1,
+      "find": "PED", "with": "PD" }
+  ]
+}

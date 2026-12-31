@@ -1,0 +1,20 @@
+{
+  "$contentActions": [],
+  "$conditionOutputs": [],
+  "$enteringCustomActions": [
+    {
+      "$id": "c1a9f3e0-0000-4000-8000-000000000001",
+      "type": "SetVariable",
+      "$title": "Guardar canal",
+      "$invalid": false,
+      "settings": { "variable": "canal", "value": "whatsapp" },
+      "conditions": []
+    }
+  ],
+  "$leavingCustomActions": [],
+  "$inputSuggestions": [],
+  "$defaultOutput": { "stateId": "fallback", "$invalid": false },
+  "id": "global-actions",
+  "$title": "Ações globais",
+  "$invalid": false
+}

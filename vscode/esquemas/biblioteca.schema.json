@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-biblioteca",
+  "title": "biblioteca.json do blipflow",
+  "description": "Biblioteca de funções do Blip guardada no projeto: uma entrada por função, com o código num .js da mesma pasta. Confira com: blipflow biblioteca conferir <pasta>.",
+  "type": "object",
+  "required": ["funcoes"],
+  "additionalProperties": false,
+  "properties": {
+    "descricao": { "type": "string", "description": "Texto livre, para quem lê o arquivo." },
+    "v2": { "type": "boolean", "description": "true: as funções são conferidas como Script 2.0 (aceita async/await). Sem a chave, como o Executar script (ES5). A ajuda do Blip não diz qual JavaScript a Biblioteca roda: confira no portal." },
+    "funcoes": {
+      "type": "array",
+      "description": "As funções da Biblioteca do contrato que o projeto guarda.",
+      "items": {
+        "type": "object",
+        "required": ["chave"],
+        "additionalProperties": false,
+        "properties": {
+          "chave": { "type": "string", "pattern": "^[A-Za-z0-9]+$", "description": "A chave (o nome) da função no portal: letras, sem espaços nem caracteres especiais." },
+          "descricao": { "type": "string", "description": "A descrição da função no portal (opcional)." },
+          "entradas": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$" }, "description": "As variáveis de entrada da função no portal, na ordem." },
+          "arquivo": { "type": "string", "description": "O .js com o conteúdo da função, relativo a esta pasta (padrão: <chave>.js)." },
+          "funcao": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$", "description": "Nome da função de entrada no código, se houver (ex.: run). Com ela, o lint exige a função e confere o número de parâmetros contra as entradas." }
+        }
+      }
+    }
+  }
+}

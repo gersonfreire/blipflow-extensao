@@ -1,0 +1,7 @@
+{
+  "_comentario": "Bots FICTÍCIOS para usar com o simulador. Copie para bots.json numa pasta de trabalho separada, nunca por cima do seu bots.json real.",
+  "bots": {
+    "loja-dev": { "id": "lojaexemplodev", "ambiente": "dev", "authEnv": "BLIP_AUTH_LOJA_DEV" },
+    "loja-prd": { "id": "lojaexemploprd", "ambiente": "prd", "authEnv": "BLIP_AUTH_LOJA_PRD" }
+  }
+}

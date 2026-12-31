@@ -1,0 +1,553 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-roteiro",
+  "title": "Roteiro de conversa do blipflow",
+  "description": "conversa --roteiro: docs/referencia/comandos.md#conversa---roteiro. Sem cenarios, o arquivo é um cenário só.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "fluxo": {
+      "type": "string",
+      "description": "Caminho do fluxo, relativo ao roteiro."
+    },
+    "recursos": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ]
+          }
+        }
+      ],
+      "description": "Pasta dos Recursos (um <nome>.txt ou .json por Recurso), um objeto ou uma lista deles (vale o primeiro que tem o nome)."
+    },
+    "acoesGlobais": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object"
+        },
+        {
+          "const": false
+        }
+      ],
+      "description": "Arquivo das ações globais, relativo ao roteiro (o que o pull e o preparar-conversa baixam), ou false para não usar nenhuma. Sem a chave, valem só as que vêm no arquivo do fluxo."
+    },
+    "http": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Arquivo com a lista de respostas, relativo ao roteiro."
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "titulo": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string"
+              },
+              "metodo": {
+                "type": "string"
+              },
+              "status": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "default": 200
+              },
+              "corpo": {},
+              "pendente": {
+                "type": "boolean",
+                "description": "true: ainda não é uma resposta; a requisição fica sem valor."
+              },
+              "falhar": {
+                "type": "boolean",
+                "description": "true: a requisição falha (status 500 e corpo vazio); status e corpo continuam guardados."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "variaveis": {
+      "type": "object",
+      "description": "Variáveis que já existem quando a conversa começa (texto, ou objeto para campos lidos com @)."
+    },
+    "contato": {
+      "type": "object",
+      "description": "Dados fictícios do contato: name, email…, e os extras em \"extras\".",
+      "properties": {
+        "extras": {
+          "type": "object"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "description": "Variáveis da configuração do bot, sem o config. na frente."
+    },
+    "segredos": {
+      "type": "object",
+      "description": "Um valor qualquer para cada secret.*. Nunca o verdadeiro."
+    },
+    "inicio": {
+      "type": "string"
+    },
+    "maxPassos": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string"
+    },
+    "cenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "respostas": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "tipo"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Outro tipo de conteúdo, ou um texto com a intenção que a IA teria reconhecido.",
+                  "properties": {
+                    "tipo": {
+                      "type": "string"
+                    },
+                    "conteudo": {},
+                    "doContato": {
+                      "type": "boolean",
+                      "description": "true: a pessoa mandou, e a validação do bloco vale. Sem ele, é a plataforma (ticket que fecha, tempo de espera)."
+                    },
+                    "intencao": {
+                      "type": [
+                        "string",
+                        "object"
+                      ]
+                    },
+                    "entidades": {
+                      "type": "object"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "abertura": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "const": false
+              }
+            ],
+            "description": "Primeira mensagem do usuário, acrescentada antes de \"respostas\" (o bloco inicial só espera a primeira mensagem). false: nunca acrescentar. Sem ela, um roteiro de antes da 0.4.1 ganha \"oi\" sozinho, com aviso."
+          },
+          "variaveis": {
+            "type": "object",
+            "description": "Variáveis que já existem quando a conversa começa (texto, ou objeto para campos lidos com @)."
+          },
+          "contato": {
+            "type": "object",
+            "description": "Dados fictícios do contato: name, email…, e os extras em \"extras\".",
+            "properties": {
+              "extras": {
+                "type": "object"
+              }
+            }
+          },
+          "config": {
+            "type": "object",
+            "description": "Variáveis da configuração do bot, sem o config. na frente."
+          },
+          "segredos": {
+            "type": "object",
+            "description": "Um valor qualquer para cada secret.*. Nunca o verdadeiro."
+          },
+          "recursos": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "object"
+                  ]
+                }
+              }
+            ],
+            "description": "Pasta dos Recursos (um <nome>.txt ou .json por Recurso), um objeto ou uma lista deles (vale o primeiro que tem o nome)."
+          },
+          "acoesGlobais": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object"
+              },
+              {
+                "const": false
+              }
+            ],
+            "description": "As ações globais só deste cenário, no lugar das do roteiro. false: nenhuma."
+          },
+          "http": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "Arquivo com a lista de respostas, relativo ao roteiro."
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "titulo": {
+                      "type": "string"
+                    },
+                    "uri": {
+                      "type": "string"
+                    },
+                    "metodo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "default": 200
+                    },
+                    "corpo": {},
+                    "pendente": {
+                      "type": "boolean",
+                      "description": "true: ainda não é uma resposta; a requisição fica sem valor."
+                    },
+                    "falhar": {
+                      "type": "boolean",
+                      "description": "true: a requisição falha (status 500 e corpo vazio); status e corpo continuam guardados."
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "inicio": {
+            "type": "string"
+          },
+          "maxPassos": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "esperado": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "passaPor": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Blocos (título ou id) que a conversa visita."
+              },
+              "naoPassaPor": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "caminho": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "A lista exata de blocos visitados."
+              },
+              "terminaEm": {
+                "type": "string"
+              },
+              "fim": {
+                "enum": [
+                  "aguardando",
+                  "redirect",
+                  "fallback",
+                  "erro-script",
+                  "bloco-inexistente",
+                  "laco",
+                  "max-passos"
+                ]
+              },
+              "redirecionaPara": {
+                "type": "string",
+                "description": "Endereço do redirecionamento no fim (o serviço, ou {{objRoteador@destination}} já trocado)."
+              },
+              "variaveis": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "description": "null quer dizer sem valor."
+              },
+              "contato": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "description": "Extras do contato gravados por Definir contato; null quer dizer sem valor."
+              },
+              "mensagens": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Trechos que aparecem em alguma mensagem do bot."
+              },
+              "semMensagens": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "semAvisos": {
+                "type": "boolean"
+              }
+            }
+          },
+          "regras": {
+            "description": "Regras da conversa: \"atuais\", \"blip-2020\" ou uma lista de regras (docs/referencia/comandos.md, conversa --regras).",
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "agora": {
+            "type": "string",
+            "description": "A data e a hora da conversa, em ISO (2026-01-31T22:00:00Z)."
+          },
+          "atendimento": {
+            "enum": [
+              "ok",
+              "erro"
+            ],
+            "description": "A transferência para o atendimento funciona ou falha. Sem ele, não é simulada."
+          },
+          "conferirTipo": {
+            "type": "boolean",
+            "description": "true: um bloco que pede um arquivo recusa um texto."
+          }
+        }
+      }
+    },
+    "respostas": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "required": [
+              "tipo"
+            ],
+            "additionalProperties": false,
+            "description": "Outro tipo de conteúdo, ou um texto com a intenção que a IA teria reconhecido.",
+            "properties": {
+              "tipo": {
+                "type": "string"
+              },
+              "conteudo": {},
+              "doContato": {
+                "type": "boolean",
+                "description": "true: a pessoa mandou, e a validação do bloco vale. Sem ele, é a plataforma (ticket que fecha, tempo de espera)."
+              },
+              "intencao": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "entidades": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "abertura": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "const": false
+        }
+      ],
+      "description": "Primeira mensagem do usuário, acrescentada antes de \"respostas\" (o bloco inicial só espera a primeira mensagem). false: nunca acrescentar. Sem ela, um roteiro de antes da 0.4.1 ganha \"oi\" sozinho, com aviso."
+    },
+    "esperado": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "passaPor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Blocos (título ou id) que a conversa visita."
+        },
+        "naoPassaPor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caminho": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A lista exata de blocos visitados."
+        },
+        "terminaEm": {
+          "type": "string"
+        },
+        "fim": {
+          "enum": [
+            "aguardando",
+            "redirect",
+            "fallback",
+            "erro-script",
+            "bloco-inexistente",
+            "laco",
+            "max-passos"
+          ]
+        },
+        "redirecionaPara": {
+          "type": "string",
+          "description": "Endereço do redirecionamento no fim (o serviço, ou {{objRoteador@destination}} já trocado)."
+        },
+        "variaveis": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "null quer dizer sem valor."
+        },
+        "contato": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Extras do contato gravados por Definir contato; null quer dizer sem valor."
+        },
+        "mensagens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Trechos que aparecem em alguma mensagem do bot."
+        },
+        "semMensagens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "semAvisos": {
+          "type": "boolean"
+        }
+      }
+    },
+    "regras": {
+      "description": "Regras da conversa: \"atuais\", \"blip-2020\" ou uma lista de regras (docs/referencia/comandos.md, conversa --regras).",
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "agora": {
+      "type": "string",
+      "description": "A data e a hora da conversa, em ISO (2026-01-31T22:00:00Z)."
+    },
+    "atendimento": {
+      "enum": [
+        "ok",
+        "erro"
+      ],
+      "description": "A transferência para o atendimento funciona ou falha. Sem ele, não é simulada."
+    },
+    "conferirTipo": {
+      "type": "boolean",
+      "description": "true: um bloco que pede um arquivo recusa um texto."
+    }
+  }
+}

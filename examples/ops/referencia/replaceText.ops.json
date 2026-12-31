@@ -1,0 +1,2 @@
+{ "ops": [ { "op": "replaceText", "match": { "title": "Horários" }, "expect": 1,
+             "find": "das 9h às 18h", "with": "das 8h às 20h" } ] }

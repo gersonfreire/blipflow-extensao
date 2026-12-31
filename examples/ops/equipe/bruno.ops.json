@@ -1,0 +1,6 @@
+{ "nome": "Bruno: evento e texto de pedido não encontrado", "ops": [
+  { "op": "addAction", "match": { "title": "Status do pedido" }, "expect": 1, "where": "entering",
+    "action": { "type": "TrackEvent", "$title": "Registro pedido consultado",
+                "settings": { "category": "pedido", "action": "consultado", "extras": {} } } },
+  { "op": "replaceText", "match": { "title": "Pedido não encontrado" }, "expect": 1,
+    "find": "Não reconheci esse número.", "with": "Não achei esse pedido." } ] }

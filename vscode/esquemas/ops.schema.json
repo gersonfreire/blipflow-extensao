@@ -1,0 +1,456 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-ops",
+  "title": "Arquivo de operações do apply",
+  "description": "docs/referencia/operacoes.md. Toda operação é idempotente.",
+  "type": "object",
+  "required": [
+    "ops"
+  ],
+  "properties": {
+    "nome": {
+      "type": "string"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "ops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "rename",
+              "replaceText",
+              "setScript",
+              "addAction",
+              "insertCondition",
+              "connect",
+              "cloneBlock"
+            ]
+          },
+          "match": {
+            "type": "object",
+            "description": "Blocos por título exato, trecho, expressão regular ou id.",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "titleIncludes": {
+                "type": "string"
+              },
+              "titleRegex": {
+                "type": "string"
+              },
+              "flags": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "title"
+                ]
+              },
+              {
+                "required": [
+                  "titleIncludes"
+                ]
+              },
+              {
+                "required": [
+                  "titleRegex"
+                ]
+              },
+              {
+                "required": [
+                  "id"
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Exige exatamente N blocos selecionados."
+          },
+          "nota": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "rename"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "match",
+                "to"
+              ],
+              "properties": {
+                "to": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "replaceText"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "match",
+                "find",
+                "with"
+              ],
+              "properties": {
+                "find": {
+                  "type": "string"
+                },
+                "with": {
+                  "type": "string"
+                },
+                "regex": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "setScript"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "match"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "actionId": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "sourceFile": {
+                  "type": "string"
+                },
+                "inputVariables": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "outputVariable": {
+                  "type": "string"
+                },
+                "function": {
+                  "type": "string"
+                },
+                "actionType": {
+                  "enum": [
+                    "ExecuteScript",
+                    "ExecuteScriptV2"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "action"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "actionId"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "oneOf": [
+                    {
+                      "required": [
+                        "source"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "sourceFile"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "addAction"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "match",
+                "where",
+                "action"
+              ],
+              "properties": {
+                "where": {
+                  "enum": [
+                    "entering",
+                    "leaving"
+                  ]
+                },
+                "position": {
+                  "enum": [
+                    "first",
+                    "last"
+                  ]
+                },
+                "action": {
+                  "type": "object",
+                  "required": [
+                    "$title"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "insertCondition"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "match",
+                "condition",
+                "to"
+              ],
+              "properties": {
+                "condition": {
+                  "type": "object",
+                  "required": [
+                    "variable",
+                    "comparison"
+                  ],
+                  "properties": {
+                    "variable": {
+                      "type": "string"
+                    },
+                    "comparison": {
+                      "enum": [
+                        "equals",
+                        "notEquals",
+                        "contains",
+                        "notContains",
+                        "startsWith",
+                        "endsWith",
+                        "greaterThan",
+                        "lessThan",
+                        "greaterThanOrEquals",
+                        "lessThanOrEquals",
+                        "matches",
+                        "approximateTo",
+                        "exists",
+                        "notExists"
+                      ]
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "to": {},
+                "position": {
+                  "enum": [
+                    "first",
+                    "last"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "connect"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "match",
+                "whenVariable",
+                "whenValues",
+                "to"
+              ],
+              "properties": {
+                "whenVariable": {
+                  "type": "string"
+                },
+                "whenValues": {
+                  "type": "array"
+                },
+                "to": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "const": "cloneBlock"
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "then": {
+              "required": [
+                "from",
+                "title"
+              ],
+              "properties": {
+                "from": {
+                  "type": "object",
+                  "description": "Blocos por título exato, trecho, expressão regular ou id.",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "titleIncludes": {
+                      "type": "string"
+                    },
+                    "titleRegex": {
+                      "type": "string"
+                    },
+                    "flags": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "title"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "titleIncludes"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "titleRegex"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "replace": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "find",
+                      "with"
+                    ]
+                  }
+                },
+                "offset": {
+                  "type": "object",
+                  "properties": {
+                    "left": {
+                      "type": "number"
+                    },
+                    "top": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "outputs": {
+                  "enum": [
+                    "keep",
+                    "clear"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

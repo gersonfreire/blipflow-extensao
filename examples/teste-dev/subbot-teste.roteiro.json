@@ -1,0 +1,43 @@
+{
+  "descricao": "Cenários do subbot de teste do Passo 5F. São as mesmas respostas para digitar na conversa de teste do Builder.",
+  "variaveis": { "objRoteador": { "destination": "roteador@msging.net" } },
+  "cenarios": [
+    {
+      "nome": "Linha da lista e depois o menu em texto pelo nome",
+      "respostas": ["oi", "1.1", "Acompanhar pedido", "ped12345"],
+      "esperado": {
+        "caminho": ["Início [teste blipflow]", "Boas-vindas [teste blipflow]", "[INPUT] Menu em lista", "Horários", "[INPUT] Menu em texto", "[INPUT] Número do pedido", "Status do pedido", "[INPUT] Menu em lista"],
+        "variaveis": { "respostaListaOpcao": "horarios", "respostaTextoOpcao": "pedido", "pedidoNormalizado": "PED12345" },
+        "mensagens": ["das 9h às 18h", "Seu pedido PED12345 está em separação"],
+        "fim": "aguardando",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Número da opção na lista e pedido com formato errado",
+      "respostas": ["oi", "2", "PED-12"],
+      "esperado": {
+        "passaPor": ["[INPUT] Número do pedido", "Pedido não encontrado"],
+        "terminaEm": "[INPUT] Número do pedido",
+        "mensagens": ["Não reconheci esse número"]
+      }
+    },
+    {
+      "nome": "Opção que não existe volta à lista",
+      "respostas": ["oi", "9"],
+      "esperado": {
+        "caminho": ["Início [teste blipflow]", "Boas-vindas [teste blipflow]", "[INPUT] Menu em lista", "Opção inválida", "[INPUT] Menu em lista"],
+        "variaveis": { "respostaListaOpcao": "invalida" }
+      }
+    },
+    {
+      "nome": "Atendente redireciona ao roteador",
+      "respostas": ["oi", "3"],
+      "esperado": {
+        "passaPor": ["Falar com atendente"],
+        "variaveis": { "fila": "teste-blipflow" },
+        "fim": "redirect"
+      }
+    }
+  ]
+}

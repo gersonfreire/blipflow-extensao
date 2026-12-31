@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-respostas-http",
+  "title": "Respostas de API da conversa simulada",
+  "description": "conversa-preparada/<bot>/respostas-http.json: montado pelo preparar-conversa a partir do fluxo. Use só valores fictícios.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "titulo"
+        ]
+      },
+      {
+        "required": [
+          "uri"
+        ]
+      }
+    ],
+    "properties": {
+      "titulo": {
+        "type": "string",
+        "description": "O título da requisição no fluxo."
+      },
+      "metodo": {
+        "type": "string"
+      },
+      "uri": {
+        "type": "string",
+        "description": "O endereço como está no fluxo, com as {{variáveis}}. Só é preciso quando duas requisições têm o mesmo título."
+      },
+      "pendente": {
+        "type": "boolean",
+        "description": "true: ainda não vale na conversa e conta como falta. Complete o corpo e troque por false (ou apague)."
+      },
+      "falhar": {
+        "type": "boolean",
+        "description": "true: a requisição falha na conversa (status 500 e corpo vazio). O status e o corpo daqui continuam guardados."
+      },
+      "status": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "default": 200
+      },
+      "corpo": {
+        "description": "Um JSON ou um texto, com valores fictícios."
+      },
+      "sequencia": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Uma resposta por chamada, na ordem; a última vale daí em diante. Vale no lugar de status e corpo.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "falhar": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "default": 200
+            },
+            "corpo": {}
+          }
+        }
+      }
+    }
+  }
+}

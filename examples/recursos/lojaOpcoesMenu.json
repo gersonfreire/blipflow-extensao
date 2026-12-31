@@ -1,0 +1,17 @@
+[
+  {
+    "pattern": "^(1|horarios|horario|que horas abre)$",
+    "flags": "im",
+    "value": "horarios"
+  },
+  {
+    "pattern": "^(2|acompanhar pedido|pedido|rastrear)$",
+    "flags": "im",
+    "value": "pedido"
+  },
+  {
+    "pattern": "^(3|falar com atendente|atendente|humano)$",
+    "flags": "im",
+    "value": "atendente"
+  }
+]

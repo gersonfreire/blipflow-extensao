@@ -1,0 +1,66 @@
+{
+  "nome": "Assinatura Exemplo",
+  "descricao": "Subbot sintético que manda a pessoa para destinos diferentes: o serviço de retenção, o atendimento humano (por fila) e de volta ao roteador. Gere com: node bin/blipflow.js subbot gerar examples/subbot/destinos.subbot.json --out trabalho/destinos-subbot.json",
+  "inicio": "Início",
+  "roteiro": "destinos.roteiro.json",
+  "destinos": {
+    "retencao": { "tipo": "servico", "servico": "retencao", "contexto": "{{motivoCancelamento}}", "titulo": "Ir para a Retenção" },
+    "financeiro": { "tipo": "atendimento", "fila": "Financeiro", "servico": "atendimentohumano" },
+    "suporte": { "tipo": "atendimento", "fila": "Suporte" }
+  },
+  "blocos": [
+    {
+      "titulo": "Início",
+      "proximo": "Boas-vindas"
+    },
+    {
+      "titulo": "[INPUT] Menu",
+      "mensagens": ["Sobre o que você quer falar? Responda com o número.\n1 - Cancelar a assinatura\n2 - Uma cobrança\n3 - Um problema técnico\n4 - Outro assunto"],
+      "entrada": "opcao",
+      "saidas": [
+        { "quando": { "variavel": "opcao", "valores": ["1"] }, "para": "[INPUT] Motivo" },
+        { "quando": { "variavel": "opcao", "valores": ["2"] }, "para": "Cobrança" },
+        { "quando": { "variavel": "opcao", "valores": ["3"] }, "para": "Suporte técnico" },
+        { "quando": { "variavel": "opcao", "valores": ["4"] }, "para": "Outro assunto" }
+      ],
+      "proximo": "Opção inválida"
+    },
+    {
+      "titulo": "Opção inválida",
+      "mensagens": ["Não entendi. Responda com um número de 1 a 4."],
+      "proximo": "[INPUT] Menu"
+    },
+    {
+      "titulo": "[INPUT] Motivo",
+      "mensagens": ["Antes de cancelar, conta para a gente o motivo?"],
+      "entrada": "motivoCancelamento",
+      "proximo": "Retenção"
+    },
+    {
+      "titulo": "Retenção",
+      "mensagens": ["Obrigado. Vou passar você para a equipe que cuida dos cancelamentos."],
+      "registro": { "categoria": "assinatura", "acao": "retencao" },
+      "redirecionar": "retencao"
+    },
+    {
+      "titulo": "Cobrança",
+      "mensagens": ["Vou passar você para um atendente do Financeiro."],
+      "redirecionar": "financeiro"
+    },
+    {
+      "titulo": "Suporte técnico",
+      "mensagens": ["Vou passar você para um atendente do Suporte."],
+      "redirecionar": "suporte"
+    },
+    {
+      "titulo": "Outro assunto",
+      "mensagens": ["Tudo bem, vou voltar ao menu principal."],
+      "redirecionar": true
+    },
+    {
+      "titulo": "Boas-vindas",
+      "mensagens": ["Olá! Aqui é a Assinatura Exemplo."],
+      "proximo": "[INPUT] Menu"
+    }
+  ]
+}

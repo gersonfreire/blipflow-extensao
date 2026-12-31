@@ -1,0 +1,718 @@
+{
+  "edac63d5-94f1-47c0-aaf3-2a83c5d9357a": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "f89f9836-5b76-4b48-bbbe-950bd051d567",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "0f632871-9585-433b-9af8-2b2fa1f3dbee",
+            "type": "text/plain",
+            "content": "Olá! Eu sou o assistente virtual da Loja Exemplo.",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "0f632871-9585-433b-9af8-2b2fa1f3dbee",
+              "type": "text/plain",
+              "content": "Olá! Eu sou o assistente virtual da Loja Exemplo."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "64c6c935-c59f-4513-b62b-d4de92eaf007",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "1cee3b95-a5fe-4aa9-907f-337efea790ed",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "edac63d5-94f1-47c0-aaf3-2a83c5d9357a",
+    "$title": "Início",
+    "$position": {
+      "left": "40px",
+      "top": "40px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false,
+    "root": false
+  },
+  "1cee3b95-a5fe-4aa9-907f-337efea790ed": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "c4e7b662-e6ef-4c36-8423-c424d34e91b2",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "081358c6-3c91-4216-a83c-7e6e9731d3f8",
+            "type": "text/plain",
+            "content": "Como posso ajudar?\n1 - Horários\n2 - Acompanhar pedido\n3 - Falar com atendente",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "081358c6-3c91-4216-a83c-7e6e9731d3f8",
+              "type": "text/plain",
+              "content": "Como posso ajudar?\n1 - Horários\n2 - Acompanhar pedido\n3 - Falar com atendente"
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": false,
+          "$cardContent": {
+            "document": {
+              "id": "3b038255-9f91-4e46-a53b-c2554ee6420f",
+              "type": "text/plain",
+              "content": "respostaMenu"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false,
+          "variable": "respostaMenu",
+          "expiration": "0:10"
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [
+      {
+        "stateId": "a39eef61-b139-4f5f-87ac-ed9881b41a29",
+        "typeOfStateId": "state",
+        "$connId": "con_1",
+        "$id": "9a4b62ed-d0a4-4240-a301-a9f25f1eee22",
+        "conditions": [
+          {
+            "source": "context",
+            "variable": "opcaoMenu",
+            "comparison": "equals",
+            "values": [
+              "horarios"
+            ]
+          }
+        ],
+        "$invalid": false
+      },
+      {
+        "stateId": "90eceffe-d73a-4914-9a76-de590817e0b3",
+        "typeOfStateId": "state",
+        "$connId": "con_2",
+        "$id": "7583a169-c285-43e7-8a0c-5339170a8f72",
+        "conditions": [
+          {
+            "source": "context",
+            "variable": "opcaoMenu",
+            "comparison": "equals",
+            "values": [
+              "pedido"
+            ]
+          }
+        ],
+        "$invalid": false
+      },
+      {
+        "stateId": "1c893965-340a-4b9e-91ae-966b3318106d",
+        "typeOfStateId": "state",
+        "$connId": "con_3",
+        "$id": "c5938e55-c8c8-40a4-9859-ab69d84136e6",
+        "conditions": [
+          {
+            "source": "context",
+            "variable": "opcaoMenu",
+            "comparison": "equals",
+            "values": [
+              "atendente"
+            ]
+          }
+        ],
+        "$invalid": false
+      }
+    ],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [
+      {
+        "$id": "1dd1a46e-d6e4-465e-90e2-a9d16bad57ac",
+        "$typeOfContent": "",
+        "type": "ExecuteScript",
+        "$title": "Normalizar opção",
+        "$invalid": false,
+        "settings": {
+          "function": "run",
+          "source": "// Normaliza a resposta do menu principal da Loja Exemplo (fluxo sintético).\n// Entrada: respostaMenu (o que a pessoa digitou ou escolheu na lista).\n// Saída: horarios | pedido | atendente | invalida.\n// As regras vêm do Recurso lojaOpcoesMenu, gerado com \"blipflow menu examples/menu-loja.json\".\nfunction run(resposta) {\n  var regras = {{resource.lojaOpcoesMenu}};\n  // Tira acentos (escritos como escape, nunca o caractere combinante literal) para casar com as regras.\n  var texto = String(resposta || '').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n  var achada = regras.filter(function (r) { return new RegExp(r.pattern, r.flags).test(texto); })[0];\n  return achada ? achada.value : 'invalida';\n}\n",
+          "inputVariables": [
+            "respostaMenu"
+          ],
+          "outputVariable": "opcaoMenu",
+          "LocalTimeZoneEnabled": false
+        },
+        "conditions": []
+      }
+    ],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "212333f1-ac30-4bb7-b9b3-34d2c70c92e7",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "1cee3b95-a5fe-4aa9-907f-337efea790ed",
+    "$title": "[INPUT] Menu principal",
+    "$position": {
+      "left": "40px",
+      "top": "260px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "90eceffe-d73a-4914-9a76-de590817e0b3": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "09c00c68-c08e-428c-93c8-64c7d10e28c6",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "06c492bd-ebab-4fd6-b086-6773781e623c",
+            "type": "text/plain",
+            "content": "Digite o número do seu pedido (exemplo: PED12345).",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "06c492bd-ebab-4fd6-b086-6773781e623c",
+              "type": "text/plain",
+              "content": "Digite o número do seu pedido (exemplo: PED12345)."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": false,
+          "$cardContent": {
+            "document": {
+              "id": "73753c03-5b3f-4bac-a730-a7b5511d4bf3",
+              "type": "text/plain",
+              "content": "numeroPedido"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false,
+          "variable": "numeroPedido",
+          "expiration": "0:10"
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [
+      {
+        "stateId": "2c5be278-a117-4111-836c-39c84b5745d5",
+        "typeOfStateId": "state",
+        "$connId": "con_4",
+        "$id": "5a9ddebb-bc40-46e1-a34b-8ad41b64ebe4",
+        "conditions": [
+          {
+            "source": "context",
+            "variable": "pedidoValido",
+            "comparison": "equals",
+            "values": [
+              "valido"
+            ]
+          }
+        ],
+        "$invalid": false
+      }
+    ],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [
+      {
+        "$id": "dc80ff8e-08ee-482d-a921-f7220f7a4ed8",
+        "$typeOfContent": "",
+        "type": "ExecuteScript",
+        "$title": "Validar pedido",
+        "$invalid": false,
+        "settings": {
+          "function": "run",
+          "source": "// Script de exemplo com problemas de propósito, para ver o lint-script em ação.\n// Não cole no Blip.\nfunction run(lista) {\n  var itens = JSON.parse(lista);\n  var total = 0;\n  for (const item of itens) {\n    total += item.valor;\n  }\n  var codigo = String(itens[0].codigo).match(/\\d+/);\n  return JSON.stringify({ total: total, codigo: codigo });\n}\n",
+          "inputVariables": [
+            "numeroPedido"
+          ],
+          "outputVariable": "pedidoValido",
+          "LocalTimeZoneEnabled": false
+        },
+        "conditions": []
+      }
+    ],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "b5a6c99d-3459-4df4-bdd1-fc65ab12d34c",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "90eceffe-d73a-4914-9a76-de590817e0b3",
+    "$title": "[INPUT] Número do pedido",
+    "$position": {
+      "left": "380px",
+      "top": "340px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "2c5be278-a117-4111-836c-39c84b5745d5": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "b7b11c25-69dc-49d0-bb20-2d2f4a693dd5",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "dfa5e9b6-5384-404b-ba78-3ffb28db15e2",
+            "type": "text/plain",
+            "content": "Seu pedido {{numeroPedido}} está em separação e sai para entrega em até 2 dias úteis.",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "dfa5e9b6-5384-404b-ba78-3ffb28db15e2",
+              "type": "text/plain",
+              "content": "Seu pedido {{numeroPedido}} está em separação e sai para entrega em até 2 dias úteis."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "1846db00-ac3e-4372-a521-adf7eab38fc2",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "02911825-c2fc-4e87-867b-00d8a56c1707",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "2c5be278-a117-4111-836c-39c84b5745d5",
+    "$title": "Status do pedido",
+    "$position": {
+      "left": "720px",
+      "top": "340px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "b5a6c99d-3459-4df4-bdd1-fc65ab12d34c": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "1f09c893-d23e-4eec-9f54-af09314c4551",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "bf09abf5-9781-4ffb-8f83-187a862e6ae8",
+            "type": "text/plain",
+            "content": "Não reconheci esse número. Ele começa com PED e tem 5 dígitos.",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "bf09abf5-9781-4ffb-8f83-187a862e6ae8",
+              "type": "text/plain",
+              "content": "Não reconheci esse número. Ele começa com PED e tem 5 dígitos."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "cea940d0-b3ac-4710-a75f-27d9bfb75e67",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "90eceffe-d73a-4914-9a76-de590817e0b3",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "b5a6c99d-3459-4df4-bdd1-fc65ab12d34c",
+    "$title": "Pedido não encontrado",
+    "$position": {
+      "left": "720px",
+      "top": "560px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "1c893965-340a-4b9e-91ae-966b3318106d": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "973b40ee-6707-4f43-a081-e825aaa13b82",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "8c40bffc-6afb-432d-84ec-3c3ae5625538",
+            "type": "text/plain",
+            "content": "Certo! Vou chamar uma pessoa da nossa equipe.",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "8c40bffc-6afb-432d-84ec-3c3ae5625538",
+              "type": "text/plain",
+              "content": "Certo! Vou chamar uma pessoa da nossa equipe."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "7036baa6-3c74-4524-bf8d-d62317c93f32",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [
+      {
+        "$id": "cc9bbb8d-aa9a-4f67-ad2a-276fd359e0c2",
+        "$typeOfContent": "",
+        "type": "SetVariable",
+        "$title": "Definir fila",
+        "$invalid": false,
+        "settings": {
+          "variable": "fila",
+          "value": "atendimento-geral"
+        },
+        "conditions": []
+      }
+    ],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "02911825-c2fc-4e87-867b-00d8a56c1707",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "1c893965-340a-4b9e-91ae-966b3318106d",
+    "$title": "Falar com atendente",
+    "$position": {
+      "left": "380px",
+      "top": "560px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "212333f1-ac30-4bb7-b9b3-34d2c70c92e7": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "bce83993-3f76-4e9d-84c1-faae57946980",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "b9933f92-8ce5-4318-86d3-098cd6b226f3",
+            "type": "text/plain",
+            "content": "Não entendi. Responda com o número de uma das opções.",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "b9933f92-8ce5-4318-86d3-098cd6b226f3",
+              "type": "text/plain",
+              "content": "Não entendi. Responda com o número de uma das opções."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "2768f984-0c64-4f86-acb1-e4da19f52540",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "1cee3b95-a5fe-4aa9-907f-337efea790ed",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "212333f1-ac30-4bb7-b9b3-34d2c70c92e7",
+    "$title": "Opção inválida",
+    "$position": {
+      "left": "40px",
+      "top": "560px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "02911825-c2fc-4e87-867b-00d8a56c1707": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "d5e0ffc7-d43b-4cf5-a6f7-11682257b1b0",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "c5f08d3b-c6ad-4985-8791-f3f46d0473a8",
+            "type": "text/plain",
+            "content": "Obrigado por falar com a Loja Exemplo!",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "c5f08d3b-c6ad-4985-8791-f3f46d0473a8",
+              "type": "text/plain",
+              "content": "Obrigado por falar com a Loja Exemplo!"
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "a0d413d8-1561-44c4-97cc-d66fab362096",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "edac63d5-94f1-47c0-aaf3-2a83c5d9357a",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "02911825-c2fc-4e87-867b-00d8a56c1707",
+    "$title": "Despedida",
+    "$position": {
+      "left": "1060px",
+      "top": "120px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  },
+  "3c15dc74-a31e-4a94-89d2-e0eb1679713c": {
+    "$contentActions": [
+      {
+        "action": {
+          "$id": "77531f52-0371-4b9e-9e76-6a73e75d92fe",
+          "$typeOfContent": "text",
+          "type": "SendMessage",
+          "settings": {
+            "id": "1d8e3d92-c76b-4021-bf31-a3368ac2695e",
+            "type": "text/plain",
+            "content": "Promoção de inverno: 10% de desconto em capacetes.",
+            "metadata": {}
+          },
+          "$cardContent": {
+            "document": {
+              "id": "1d8e3d92-c76b-4021-bf31-a3368ac2695e",
+              "type": "text/plain",
+              "content": "Promoção de inverno: 10% de desconto em capacetes."
+            },
+            "editable": true,
+            "deletable": true,
+            "position": "left"
+          }
+        },
+        "$invalid": false
+      },
+      {
+        "input": {
+          "bypass": true,
+          "$cardContent": {
+            "document": {
+              "id": "b65bad0f-793f-4e05-87fc-3f589e007144",
+              "type": "text/plain",
+              "textContent": "Entrada do usuário",
+              "content": "Entrada do usuário"
+            },
+            "editable": false,
+            "deletable": true,
+            "position": "right",
+            "editing": false
+          },
+          "$invalid": false
+        },
+        "$invalid": false
+      }
+    ],
+    "$conditionOutputs": [],
+    "$enteringCustomActions": [],
+    "$leavingCustomActions": [],
+    "$inputSuggestions": [],
+    "$defaultOutput": {
+      "stateId": "02911825-c2fc-4e87-867b-00d8a56c1707",
+      "$invalid": false
+    },
+    "$tags": [],
+    "id": "3c15dc74-a31e-4a94-89d2-e0eb1679713c",
+    "$title": "Promoção de inverno (desativado)",
+    "$position": {
+      "left": "1060px",
+      "top": "560px"
+    },
+    "$invalid": false,
+    "$invalidContentActions": false,
+    "$invalidOutputs": false,
+    "$invalidCustomActions": false
+  }
+}

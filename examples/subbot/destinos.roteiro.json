@@ -1,0 +1,60 @@
+{
+  "variaveis": { "objRoteador": "{\"destination\":\"menuprincipal\"}" },
+  "cenarios": [
+    {
+      "nome": "Cancelar vai para o serviço de retenção, com o motivo como contexto",
+      "respostas": ["oi", "1", "Está caro"],
+      "esperado": {
+        "caminho": ["Início", "Boas-vindas", "[INPUT] Menu", "[INPUT] Motivo", "Retenção"],
+        "fim": "redirect",
+        "redirecionaPara": "retencao",
+        "variaveis": { "motivoCancelamento": "Está caro", "fila": null },
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Cobrança vai para a fila Financeiro, pelo serviço de atendimento humano",
+      "respostas": ["oi", "2"],
+      "esperado": {
+        "terminaEm": "Cobrança",
+        "fim": "redirect",
+        "redirecionaPara": "atendimentohumano",
+        "variaveis": { "fila": "Financeiro" },
+        "contato": { "fila": "Financeiro" },
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Problema técnico vai para a fila Suporte, pelo roteador",
+      "respostas": ["oi", "3"],
+      "esperado": {
+        "terminaEm": "Suporte técnico",
+        "fim": "redirect",
+        "redirecionaPara": "menuprincipal",
+        "variaveis": { "fila": "Suporte" },
+        "contato": { "fila": "Suporte" },
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Outro assunto volta ao roteador, sem fila",
+      "respostas": ["oi", "4"],
+      "esperado": {
+        "terminaEm": "Outro assunto",
+        "fim": "redirect",
+        "redirecionaPara": "menuprincipal",
+        "variaveis": { "fila": null },
+        "contato": { "fila": null },
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Opção inválida volta ao menu",
+      "respostas": ["oi", "9"],
+      "esperado": {
+        "caminho": ["Início", "Boas-vindas", "[INPUT] Menu", "Opção inválida", "[INPUT] Menu"],
+        "fim": "aguardando"
+      }
+    }
+  ]
+}

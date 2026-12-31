@@ -1,0 +1,9 @@
+**
+!dist/extension.js
+!package.json
+!README-loja.md
+!LICENSE.txt
+!CHANGELOG.md
+!media/**
+!tipos/**
+!esquemas/**

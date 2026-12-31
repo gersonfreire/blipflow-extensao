@@ -1,0 +1,189 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-demanda",
+  "title": "demanda.json do blipflow",
+  "description": "O que o demanda check confere: docs/referencia/demanda-json.md. Chaves que começam com _ são comentários.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^_": {}
+  },
+  "properties": {
+    "demanda": {
+      "type": "string"
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "requisitos": {
+      "type": "string",
+      "default": "requisitos.json"
+    },
+    "recursos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^_": {}
+        },
+        "properties": {
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "description": "Valor literal ou referência: { requisito }, { recurso, caminho? } ou { json }."
+          },
+          "esperado": {
+            "description": "Valor literal ou referência: { requisito }, { recurso, caminho? } ou { json }."
+          },
+          "comparar": {
+            "enum": [
+              "igual",
+              "conjunto",
+              "contem",
+              "chaves"
+            ],
+            "default": "igual"
+          },
+          "nivel": {
+            "enum": [
+              "pendente"
+            ]
+          }
+        }
+      }
+    },
+    "scripts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^_": {}
+        },
+        "properties": {
+          "arquivo": {
+            "type": "string"
+          },
+          "funcao": {
+            "type": "string"
+          },
+          "v2": {
+            "type": "boolean"
+          },
+          "saida": {
+            "type": "string"
+          },
+          "casos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": {
+                "^_": {}
+              },
+              "properties": {
+                "descricao": {
+                  "type": "string"
+                },
+                "args": {
+                  "description": "Argumentos de run (valores ou referências)."
+                },
+                "esperado": {
+                  "description": "Valor literal ou referência: { requisito }, { recurso, caminho? } ou { json }."
+                },
+                "confere": {
+                  "description": "Valor literal ou referência: { requisito }, { recurso, caminho? } ou { json }."
+                },
+                "saida": {
+                  "type": "string"
+                },
+                "pendente": {},
+                "paraCada": {
+                  "description": "Valor literal ou referência: { requisito }, { recurso, caminho? } ou { json }."
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "arquivo"
+        ]
+      }
+    },
+    "menus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^_": {}
+        },
+        "properties": {
+          "arquivo": {
+            "type": "string"
+          },
+          "ordem": {
+            "description": "Valor literal ou referência: { requisito }, { recurso, caminho? } ou { json }."
+          },
+          "respostas": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "required": [
+          "arquivo"
+        ]
+      }
+    },
+    "conversas": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^_": {}
+            },
+            "properties": {
+              "roteiro": {
+                "type": "string"
+              },
+              "fluxo": {
+                "type": "string"
+              },
+              "nivel": {
+                "enum": [
+                  "pendente"
+                ]
+              }
+            },
+            "required": [
+              "roteiro"
+            ]
+          }
+        ]
+      }
+    },
+    "lint": {
+      "type": "boolean",
+      "default": true
+    },
+    "pendencias": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

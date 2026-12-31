@@ -1,0 +1,9 @@
+{
+  "nome": "Menu com problemas de propósito",
+  "botao": "Clique aqui para escolher",
+  "opcoes": [
+    { "titulo": "Acompanhar a entrega do meu pedido", "descricao": "Situação de um pedido já feito", "valor": "pedido" },
+    { "titulo": "Trocas", "descricao": "Trocar um produto", "valor": "trocas" },
+    { "titulo": "Devoluções", "descricao": "Devolver um produto", "valor": "trocas" }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "descricao": "Cenários de conversa da Loja Exemplo (fluxo sintético). Rode com: node bin/blipflow.js conversa --roteiro examples/conversas/loja.roteiro.json",
+  "fluxo": "../fluxo-loja.json",
+  "recursos": "../recursos",
+  "cenarios": [
+    {
+      "nome": "Horários pelo número",
+      "respostas": ["oi", "1"],
+      "esperado": {
+        "caminho": ["Início", "[INPUT] Menu principal", "Horários", "Despedida", "Início"],
+        "mensagens": ["das 9h às 18h"],
+        "variaveis": { "opcaoMenu": "horarios" },
+        "fim": "aguardando",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Horários escrito por extenso, com acento",
+      "respostas": ["oi", "Horários"],
+      "esperado": { "passaPor": ["Horários"], "variaveis": { "opcaoMenu": "horarios" } }
+    },
+    {
+      "nome": "Pedido válido",
+      "respostas": ["oi", "2", "PED12345"],
+      "esperado": {
+        "passaPor": ["[INPUT] Número do pedido", "Status do pedido"],
+        "naoPassaPor": ["Pedido não encontrado"],
+        "mensagens": ["Seu pedido PED12345 está em separação"],
+        "variaveis": { "numeroPedido": "PED12345", "pedidoValido": "valido" },
+        "terminaEm": "Início",
+        "semAvisos": true
+      }
+    },
+    {
+      "nome": "Pedido com formato errado e depois certo",
+      "respostas": ["oi", "rastrear", "PED-12", "ped00001"],
+      "esperado": {
+        "passaPor": ["Pedido não encontrado", "Status do pedido"],
+        "mensagens": ["Não reconheci esse número", "Seu pedido ped00001"],
+        "variaveis": { "pedidoValido": "valido" }
+      }
+    },
+    {
+      "nome": "Opção que não existe volta ao menu",
+      "respostas": ["oi", "9"],
+      "esperado": {
+        "caminho": ["Início", "[INPUT] Menu principal", "Opção inválida", "[INPUT] Menu principal"],
+        "mensagens": ["Não entendi"],
+        "fim": "aguardando"
+      }
+    },
+    {
+      "nome": "Falar com atendente define a fila",
+      "respostas": ["oi", "3"],
+      "esperado": {
+        "passaPor": ["Falar com atendente", "Despedida"],
+        "naoPassaPor": ["Promoção de inverno (desativado)"],
+        "variaveis": { "fila": "atendimento-geral" }
+      }
+    }
+  ]
+}

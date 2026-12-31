@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-valores",
+  "title": "Variáveis e contato da conversa simulada",
+  "description": "conversa-preparada/<bot>/valores.json: montado pelo preparar-conversa a partir do fluxo. Um texto vazio conta como falta; null é vazio de propósito. Use só valores fictícios.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "variaveis": {
+      "type": "object",
+      "description": "Variáveis que o fluxo lê e não grava (texto, ou objeto para campos lidos com @)."
+    },
+    "contato": {
+      "type": "object",
+      "description": "Dados fictícios do contato: name, email…, e os extras em \"extras\".",
+      "properties": {
+        "extras": {
+          "type": "object"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "description": "Variáveis da configuração do bot, sem o config. na frente."
+    },
+    "segredos": {
+      "type": "object",
+      "description": "Um valor qualquer para cada secret.*. Nunca o verdadeiro."
+    }
+  }
+}

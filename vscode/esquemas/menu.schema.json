@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-menu",
+  "title": "menu.json do blipflow",
+  "description": "Menu do WhatsApp: docs/tutoriais/07-menus-do-whatsapp.md. Os limites conferidos aqui foram levantados num projeto real; o comando menu confere também título e valor repetidos.",
+  "type": "object",
+  "required": [
+    "opcoes"
+  ],
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Título do menu (o cabeçalho da lista ou o título do bloco)."
+    },
+    "botao": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "Texto do botão que abre a lista no WhatsApp (até 20 caracteres)."
+    },
+    "opcoes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "As opções, na ordem (até 10 linhas no WhatsApp).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "titulo",
+          "valor"
+        ],
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24,
+            "description": "Título da linha (até 24 caracteres)."
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 72,
+            "description": "Descrição da linha (até 72 caracteres)."
+          },
+          "valor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Valor gravado quando a pessoa escolhe esta opção."
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Outras formas de escrever esta opção (sinônimos)."
+          }
+        }
+      }
+    },
+    "_nota": {
+      "description": "Comentário."
+    }
+  },
+  "additionalProperties": true
+}

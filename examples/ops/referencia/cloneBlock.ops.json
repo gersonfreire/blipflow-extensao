@@ -1,0 +1,3 @@
+{ "ops": [ { "op": "cloneBlock", "from": { "title": "Horários" }, "title": "Horários de feriado",
+             "replace": [ { "find": "de segunda a sábado, das 9h às 18h", "with": "em feriados, das 10h às 16h" } ],
+             "offset": { "left": 0, "top": 220 }, "outputs": "keep" } ] }

@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-servicos-roteador",
+  "title": "Serviços do roteador",
+  "description": "servicos-roteador.json: docs/referencia/subbot-json.md#serviços-do-roteador. Escrito à mão, com os nomes da tela Serviços.",
+  "oneOf": [
+    {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": [
+                  "nome"
+                ]
+              },
+              {
+                "required": [
+                  "servico"
+                ]
+              }
+            ],
+            "properties": {
+              "nome": {
+                "type": "string",
+                "description": "O nome do serviço, igual ao da tela Serviços do roteador."
+              },
+              "servico": {
+                "type": "string",
+                "description": "O mesmo que nome."
+              },
+              "bot": {
+                "type": "string",
+                "minLength": 1,
+                "description": "O bot do serviço, pelo nome dele no bots.json. É o que deixa preparar e simular a conversa com o destino."
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    {
+      "type": "object",
+      "required": [
+        "servicos"
+      ],
+      "properties": {
+        "roteador": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        },
+        "servicos": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "anyOf": [
+                  {
+                    "required": [
+                      "nome"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "servico"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "nome": {
+                    "type": "string",
+                    "description": "O nome do serviço, igual ao da tela Serviços do roteador."
+                  },
+                  "servico": {
+                    "type": "string",
+                    "description": "O mesmo que nome."
+                  },
+                  "bot": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "O bot do serviço, pelo nome dele no bots.json. É o que deixa preparar e simular a conversa com o destino."
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        }
+      }
+    }
+  ]
+}

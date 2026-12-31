@@ -1,0 +1,8 @@
+{
+  "$id": "b1f10000-7e57-4000-8000-000000000001",
+  "type": "SetVariable",
+  "$title": "[teste blipflow] não publicar",
+  "$invalid": false,
+  "settings": { "variable": "blipflowTeste", "value": "1" },
+  "conditions": []
+}

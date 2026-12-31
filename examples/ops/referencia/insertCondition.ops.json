@@ -1,0 +1,4 @@
+{ "ops": [ { "op": "insertCondition", "match": { "title": "[INPUT] Menu principal" }, "expect": 1,
+             "position": "first",
+             "condition": { "variable": "respostaMenu", "comparison": "equals", "values": ["promo"] },
+             "to": "Promoção de inverno (desativado)" } ] }

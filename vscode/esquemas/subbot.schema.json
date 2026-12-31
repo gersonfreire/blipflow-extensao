@@ -1,0 +1,687 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "blipflow-subbot",
+  "title": "subbot.json do blipflow",
+  "description": "Especificação do subbot gerar: docs/referencia/subbot-json.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "blocos"
+  ],
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome do subbot; entra na formação dos ids."
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "inicio": {
+      "type": "string",
+      "description": "Título do bloco inicial (padrão: o primeiro)."
+    },
+    "roteiro": {
+      "type": "string",
+      "description": "Roteiro de conversa rodado no fluxo novo, relativo ao subbot.json."
+    },
+    "roteador": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endereco": {
+          "type": "string"
+        },
+        "contexto": {
+          "type": "string"
+        },
+        "titulo": {
+          "type": "string"
+        }
+      }
+    },
+    "destinos": {
+      "type": "object",
+      "description": "Destinos de saída com nome, usados em redirecionar. \"roteador\" é embutido.",
+      "propertyNames": {
+        "not": {
+          "const": "roteador"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/destino"
+      }
+    },
+    "blocos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "titulo"
+        ],
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Obrigatório e único."
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Textos que o bot envia, na ordem; aceitam {{variavel}} e {{resource.nome}}."
+          },
+          "entrada": {
+            "type": "string",
+            "description": "Variável que guarda a resposta da pessoa."
+          },
+          "menu": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "Caminho de um menu.json, relativo ao subbot.json."
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "nome": {
+                    "type": "string",
+                    "description": "Título do menu (o cabeçalho da lista ou o título do bloco)."
+                  },
+                  "botao": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "description": "Texto do botão que abre a lista no WhatsApp (até 20 caracteres)."
+                  },
+                  "opcoes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "As opções, na ordem (até 10 linhas no WhatsApp).",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "titulo",
+                        "valor"
+                      ],
+                      "properties": {
+                        "titulo": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 24,
+                          "description": "Título da linha (até 24 caracteres)."
+                        },
+                        "descricao": {
+                          "type": "string",
+                          "maxLength": 72,
+                          "description": "Descrição da linha (até 72 caracteres)."
+                        },
+                        "valor": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Valor gravado quando a pessoa escolhe esta opção."
+                        },
+                        "aliases": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Outras formas de escrever esta opção (sinônimos)."
+                        }
+                      }
+                    }
+                  },
+                  "formato": {
+                    "enum": [
+                      "texto",
+                      "lista"
+                    ],
+                    "default": "texto"
+                  },
+                  "secao": {
+                    "type": "string",
+                    "description": "Título da seção da lista interativa (padrão Opções)."
+                  },
+                  "saida": {
+                    "type": "string",
+                    "description": "Variável que recebe o valor da opção (padrão <entrada>Opcao)."
+                  },
+                  "arquivo": {
+                    "type": "string",
+                    "description": "Caminho de um menu.json; as outras chaves valem por cima."
+                  }
+                }
+              }
+            ]
+          },
+          "opcoes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Título de um bloco da especificação, fallback ou uma variável como {{destino}}."
+            },
+            "description": "Para cada valor do menu, o título do bloco de destino."
+          },
+          "saidas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quando",
+                "para"
+              ],
+              "properties": {
+                "quando": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "variavel": {
+                          "type": "string",
+                          "description": "Variável comparada."
+                        },
+                        "origem": {
+                          "enum": [
+                            "entrada",
+                            "contexto"
+                          ],
+                          "description": "\"entrada\" compara a resposta que acabou de chegar, no lugar de uma variável."
+                        },
+                        "comparacao": {
+                          "enum": [
+                            "equals",
+                            "notEquals",
+                            "contains",
+                            "notContains",
+                            "startsWith",
+                            "endsWith",
+                            "greaterThan",
+                            "lessThan",
+                            "greaterThanOrEquals",
+                            "lessThanOrEquals",
+                            "matches",
+                            "approximateTo",
+                            "exists",
+                            "notExists"
+                          ],
+                          "default": "equals",
+                          "description": "Comparação do Builder; sem ela, equals."
+                        },
+                        "valores": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Basta um casar."
+                        },
+                        "valor": {
+                          "type": "string",
+                          "description": "Um valor só (no lugar de valores)."
+                        }
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "variavel": {
+                            "type": "string",
+                            "description": "Variável comparada."
+                          },
+                          "origem": {
+                            "enum": [
+                              "entrada",
+                              "contexto"
+                            ],
+                            "description": "\"entrada\" compara a resposta que acabou de chegar, no lugar de uma variável."
+                          },
+                          "comparacao": {
+                            "enum": [
+                              "equals",
+                              "notEquals",
+                              "contains",
+                              "notContains",
+                              "startsWith",
+                              "endsWith",
+                              "greaterThan",
+                              "lessThan",
+                              "greaterThanOrEquals",
+                              "lessThanOrEquals",
+                              "matches",
+                              "approximateTo",
+                              "exists",
+                              "notExists"
+                            ],
+                            "default": "equals",
+                            "description": "Comparação do Builder; sem ela, equals."
+                          },
+                          "valores": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Basta um casar."
+                          },
+                          "valor": {
+                            "type": "string",
+                            "description": "Um valor só (no lugar de valores)."
+                          }
+                        }
+                      },
+                      "minItems": 1
+                    }
+                  ]
+                },
+                "para": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Título de um bloco da especificação, fallback ou uma variável como {{destino}}."
+                }
+              }
+            }
+          },
+          "proximo": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Título de um bloco da especificação, fallback ou uma variável como {{destino}}."
+          },
+          "definir": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Variáveis definidas ao entrar (uma ação SetVariable por variável)."
+          },
+          "registro": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "categoria",
+              "acao"
+            ],
+            "properties": {
+              "categoria": {
+                "type": "string"
+              },
+              "acao": {
+                "type": "string"
+              },
+              "extras": {
+                "type": "object"
+              }
+            }
+          },
+          "antes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "http": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "pattern": "^(https?://|\\{\\{)",
+                      "description": "Começa com http://, https:// ou uma variável."
+                    },
+                    "metodo": {
+                      "enum": [
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE"
+                      ],
+                      "default": "GET"
+                    },
+                    "cabecalhos": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Use {{resource.nome}} para segredos."
+                    },
+                    "corpo": {
+                      "description": "Texto ou objeto (gravado como JSON); não vale com GET."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Variável que recebe o código da resposta."
+                    },
+                    "resposta": {
+                      "type": "string",
+                      "description": "Variável que recebe o corpo da resposta."
+                    },
+                    "titulo": {
+                      "type": "string",
+                      "description": "Título da ação no Builder (padrão [GET] <resposta>)."
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "status"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "resposta"
+                      ]
+                    }
+                  ]
+                },
+                "script": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "saida"
+                  ],
+                  "properties": {
+                    "arquivo": {
+                      "type": "string",
+                      "description": "Caminho de um .js, relativo ao subbot.json."
+                    },
+                    "codigo": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "O código direto, como texto ou lista de linhas."
+                    },
+                    "entradas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Variáveis passadas como argumentos, na ordem."
+                    },
+                    "saida": {
+                      "type": "string",
+                      "description": "Variável que recebe o retorno."
+                    },
+                    "funcao": {
+                      "type": "string",
+                      "default": "run"
+                    },
+                    "v2": {
+                      "type": "boolean",
+                      "description": "true para ExecuteScriptV2 (aceita async/await)."
+                    },
+                    "titulo": {
+                      "type": "string",
+                      "description": "Título da ação no Builder (padrão Calcular <saida>)."
+                    }
+                  },
+                  "oneOf": [
+                    {
+                      "required": [
+                        "arquivo"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "codigo"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "minProperties": 1,
+              "maxProperties": 1
+            },
+            "description": "Ações ao entrar, antes das mensagens."
+          },
+          "depois": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "http": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "pattern": "^(https?://|\\{\\{)",
+                      "description": "Começa com http://, https:// ou uma variável."
+                    },
+                    "metodo": {
+                      "enum": [
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE"
+                      ],
+                      "default": "GET"
+                    },
+                    "cabecalhos": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Use {{resource.nome}} para segredos."
+                    },
+                    "corpo": {
+                      "description": "Texto ou objeto (gravado como JSON); não vale com GET."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Variável que recebe o código da resposta."
+                    },
+                    "resposta": {
+                      "type": "string",
+                      "description": "Variável que recebe o corpo da resposta."
+                    },
+                    "titulo": {
+                      "type": "string",
+                      "description": "Título da ação no Builder (padrão [GET] <resposta>)."
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "status"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "resposta"
+                      ]
+                    }
+                  ]
+                },
+                "script": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "saida"
+                  ],
+                  "properties": {
+                    "arquivo": {
+                      "type": "string",
+                      "description": "Caminho de um .js, relativo ao subbot.json."
+                    },
+                    "codigo": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "O código direto, como texto ou lista de linhas."
+                    },
+                    "entradas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Variáveis passadas como argumentos, na ordem."
+                    },
+                    "saida": {
+                      "type": "string",
+                      "description": "Variável que recebe o retorno."
+                    },
+                    "funcao": {
+                      "type": "string",
+                      "default": "run"
+                    },
+                    "v2": {
+                      "type": "boolean",
+                      "description": "true para ExecuteScriptV2 (aceita async/await)."
+                    },
+                    "titulo": {
+                      "type": "string",
+                      "description": "Título da ação no Builder (padrão Calcular <saida>)."
+                    }
+                  },
+                  "oneOf": [
+                    {
+                      "required": [
+                        "arquivo"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "codigo"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "minProperties": 1,
+              "maxProperties": 1
+            },
+            "description": "Ações ao sair, depois da resposta."
+          },
+          "redirecionar": {
+            "description": "true (ou \"roteador\") devolve a conversa ao roteador; o nome de um destino de destinos, ou um destino escrito aqui, manda para outro serviço ou para o atendimento humano. Não combina com proximo.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "$ref": "#/definitions/destino"
+              }
+            ]
+          }
+        },
+        "not": {
+          "required": [
+            "redirecionar",
+            "proximo"
+          ],
+          "properties": {
+            "redirecionar": {
+              "not": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "destino": {
+      "type": "object",
+      "required": [
+        "tipo"
+      ],
+      "description": "Destino de saída: servico (outro subbot ou bot do roteador) ou atendimento (atendimento humano, por fila).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "servico"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "servico"
+            },
+            "servico": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Nome do serviço no roteador, como aparece em Serviços."
+            },
+            "contexto": {
+              "type": "string",
+              "description": "Mensagem de contexto enviada ao serviço (opcional)."
+            },
+            "titulo": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "fila"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "atendimento"
+            },
+            "fila": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Fila de atendimento humano; vai para a variável e para os extras do contato."
+            },
+            "campo": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "Nome da variável e do extra do contato (padrão fila)."
+            },
+            "servico": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Serviço do roteador que faz o atendimento; sem ele, volta ao roteador."
+            },
+            "contexto": {
+              "type": "string"
+            },
+            "titulo": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

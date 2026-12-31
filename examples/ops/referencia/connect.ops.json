@@ -1,0 +1,3 @@
+{ "ops": [ { "op": "connect", "match": { "title": "[INPUT] Menu principal" }, "expect": 1,
+             "whenVariable": "opcaoMenu", "whenValues": ["atendente"],
+             "to": "Promoção de inverno (desativado)" } ] }

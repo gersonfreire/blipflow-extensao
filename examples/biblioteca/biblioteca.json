@@ -1,0 +1,16 @@
+{
+  "descricao": "Biblioteca de exemplo da Loja Exemplo: o que vai em cada função no portal, guardado no projeto.",
+  "funcoes": [
+    {
+      "chave": "formatarCpf",
+      "descricao": "Deixa só os números do CPF e põe pontos e traço",
+      "entradas": ["cpf"],
+      "funcao": "run"
+    },
+    {
+      "chave": "primeiroNome",
+      "descricao": "Primeiro nome, com a inicial maiúscula",
+      "entradas": ["nomeCompleto"]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "_fonte": "Escreva aqui, a partir da especificação do chamado, os valores que os artefatos precisam respeitar (listas, códigos, textos, ordem do menu). Mantenha este arquivo SEPARADO dos Recursos: o demanda check compara um com o outro.",
+  "menu_ordem_valores": ["opcao_a", "opcao_b"],
+  "codigos_por_opcao": { "opcao_a": ["A1"], "opcao_b": ["B2"] }
+}

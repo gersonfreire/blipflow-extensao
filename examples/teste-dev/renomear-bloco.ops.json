@@ -1,0 +1,6 @@
+{
+  "nome": "teste no DEV: põe [teste blipflow] no título de um bloco (troque TÍTULO DO BLOCO pelo título exato de um bloco do seu bot, nos dois lugares)",
+  "ops": [
+    { "op": "rename", "match": { "title": "TÍTULO DO BLOCO" }, "expect": 1, "to": "TÍTULO DO BLOCO [teste blipflow]" }
+  ]
+}

@@ -1,0 +1,2 @@
+{ "ops": [ { "op": "replaceText", "match": { "titleIncludes": "Horários" }, "expect": 1, "regex": true,
+             "find": "das \\d+h às \\d+h", "with": "das 8h às 20h" } ] }

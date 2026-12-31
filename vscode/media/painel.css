@@ -1,0 +1,210 @@
+/* Painéis do Blipflow (conversa e diff). Cores do tema do VS Code. */
+body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); padding: 0 12px 12px; }
+button { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; padding: 4px 10px; border-radius: 2px; cursor: pointer; margin: 2px; }
+button:hover { background: var(--vscode-button-hoverBackground); }
+button.sec { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+button:disabled { opacity: .5; cursor: default; }
+a { color: var(--vscode-textLink-foreground); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: var(--vscode-editor-font-family); }
+.barra { position: sticky; top: 0; background: var(--vscode-editor-background); padding: 8px 0; border-bottom: 1px solid var(--vscode-panel-border); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.barra .info { opacity: .8; margin-left: 8px; }
+.nota { opacity: .75; font-size: .92em; }
+.grade { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); gap: 16px; }
+@media (max-width: 700px) { .grade { grid-template-columns: 1fr; } }
+.passo { border-left: 2px solid var(--vscode-panel-border); padding: 2px 0 6px 10px; margin: 10px 0; }
+.passo h3 { font-size: 1em; margin: 4px 0; }
+.msg { display: flex; flex-direction: column; margin: 4px 0; }
+.msg .balao { max-width: 80%; padding: 6px 10px; border-radius: 8px; white-space: normal; }
+.msg.bot .balao { background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); align-self: flex-start; }
+.msg.bot.validacao .balao { border-color: var(--vscode-editorWarning-foreground); }
+.msg.voce { align-items: flex-end; }
+.msg.voce .balao { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.msg .opcoes { margin-top: 6px; }
+.msg .opcoes button { background: transparent; color: var(--vscode-textLink-foreground); border: 1px solid var(--vscode-textLink-foreground); }
+.acao, .saida { font-family: var(--vscode-editor-font-family); font-size: .9em; opacity: .85; margin: 2px 0; word-break: break-word; }
+.sem-acoes .acao { display: none; }
+.acao .tipo { opacity: .7; }
+.acao.erro, .erro { color: var(--vscode-errorForeground); }
+.acao.pulada { opacity: .55; }
+.confirmar { margin: 4px 0; padding-left: 18px; color: var(--vscode-editorWarning-foreground); font-size: .9em; }
+.confirmar li::marker { content: '? '; }
+.fim { margin: 10px 0; padding: 6px 10px; border-left: 3px solid var(--vscode-textLink-foreground); }
+.fim.problema { border-left-color: var(--vscode-errorForeground); }
+.destino { margin: 10px 0; }
+.ausentes { margin: 10px 0; padding: 6px 10px; border: 1px solid var(--vscode-editorWarning-foreground); border-radius: 4px; }
+.ausentes.problema { border-color: var(--vscode-errorForeground); }
+.ausentes ul { margin: 6px 0; padding-left: 18px; }
+/* O que a conversa usa e o que falta, antes da primeira mensagem. */
+.preparo { margin: 10px 0; padding: 6px 10px; border: 1px solid var(--vscode-panel-border); border-radius: 4px; }
+.preparo.problema { border-color: var(--vscode-editorWarning-foreground); }
+.preparo details { margin: 0; }
+.preparo .faltas { list-style: none; margin: 6px 0; padding-left: 4px; }
+.preparo .faltas li { margin: 3px 0; }
+.preparo .faltas .sinal { display: inline-block; width: 1em; text-align: center; font-weight: 600; }
+.preparo .faltas .para .sinal { color: var(--vscode-errorForeground); }
+.preparo .faltas .vazio { margin: 3px 0; opacity: 1; }
+.preparo .faltas .vazio .sinal { color: var(--vscode-editorWarning-foreground); }
+.preparo .faltas .velho .sinal, .preparo .rascunho { color: var(--vscode-editorWarning-foreground); }
+.preparo .globais, .preparo .botoes { margin-top: 6px; }
+.preparo .seus { margin-top: 4px; }
+.preparo .faltas button { padding: 0 6px; font-size: .92em; }
+/* Responder uma requisição HTTP sem sair da conversa. */
+.acao .botoes button { padding: 1px 8px; font-size: 1em; }
+.resposta-http { font-family: var(--vscode-font-family); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 6px 10px; margin: 4px 0; }
+.resposta-http label { display: block; margin: 4px 0; }
+.resposta-http input, .resposta-http textarea { background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; }
+.resposta-http input { width: 5em; }
+.resposta-http textarea { display: block; width: 100%; box-sizing: border-box; font-family: var(--vscode-editor-font-family); margin-top: 2px; }
+.vazio { opacity: .75; margin: 16px 0; }
+.entrada { position: sticky; bottom: 0; background: var(--vscode-editor-background); padding: 8px 0; display: flex; gap: 4px; border-top: 1px solid var(--vscode-panel-border); }
+.entrada input { flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 4px 6px; }
+.lado h4 { margin: 12px 0 4px; }
+.vars { border-collapse: collapse; width: 100%; font-family: var(--vscode-editor-font-family); font-size: .9em; }
+.vars td { border-bottom: 1px solid var(--vscode-panel-border); padding: 2px 4px; vertical-align: top; word-break: break-all; }
+.respostas .sobrando { opacity: .5; }
+.avisos { padding-left: 18px; font-size: .9em; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 10px; }
+th, td { border: 1px solid var(--vscode-panel-border); padding: 3px 6px; text-align: left; vertical-align: top; word-break: break-word; }
+td.antes { background: var(--vscode-diffEditor-removedTextBackground); }
+td.depois { background: var(--vscode-diffEditor-insertedTextBackground); }
+li.mais { color: var(--vscode-gitDecoration-addedResourceForeground); }
+li.menos { color: var(--vscode-gitDecoration-deletedResourceForeground); }
+details { margin: 6px 0; }
+summary { cursor: pointer; }
+.nomes span { margin-right: 16px; }
+
+/* Conversas antes e depois: uma linha por fala, com os dois lados na mesma altura. */
+.cenario { border-top: 1px solid var(--vscode-panel-border); padding: 4px 0; }
+.cenario > summary .situacao { opacity: .75; font-size: .92em; }
+.cenario > summary .situacao.alerta { color: var(--vscode-editorWarning-foreground); opacity: 1; }
+.lados { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; margin: 6px 0; }
+.lados > .titulo { font-weight: 600; border-bottom: 1px solid var(--vscode-panel-border); padding: 2px 0; }
+.lados > .fala { padding: 1px 6px; min-width: 0; }
+.lados > .fala.saiu { background: var(--vscode-diffEditor-removedTextBackground); }
+.lados > .fala.entrou { background: var(--vscode-diffEditor-insertedTextBackground); }
+.lados .msg .balao { max-width: 95%; word-break: break-word; }
+.lados .msg .opcoes span { display: inline-block; border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 1px 6px; margin: 2px 4px 0 0; }
+.lados .msg .nota a { color: inherit; }
+.so-mudou .igual { display: none; }
+
+/* Desenho do fluxo e pré-visualização do subbot (SVG). */
+body.tela-cheia { height: 100vh; margin: 0; padding: 0 12px; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; }
+.tela-cheia .barra { flex: none; }
+.area-desenho { flex: 1; min-height: 0; position: relative; overflow: hidden; cursor: grab; touch-action: none; }
+.area-desenho.arrastando { cursor: grabbing; }
+.area-desenho svg { width: 100%; height: 100%; display: block; user-select: none; }
+.barra input[type=search] { background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; min-width: 220px; }
+.info.erro { color: var(--vscode-errorForeground); opacity: 1; }
+.desenho text { fill: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: 12px; }
+.desenho .bloco { cursor: pointer; }
+.desenho .bloco .caixa { fill: var(--vscode-editorWidget-background); stroke: var(--vscode-panel-border); stroke-width: 1.5; }
+.desenho .bloco .faixa { fill: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editorWidget-background)); stroke: none; }
+.desenho .bloco .titulo { font-weight: 600; font-size: 13px; }
+.desenho .bloco .linha { font-size: 11.5px; opacity: .85; }
+.desenho .bloco .linha.vazio { opacity: .5; font-style: italic; }
+.desenho .bloco.inicial .caixa { stroke: var(--vscode-charts-green, #3c9); stroke-width: 2.5; }
+.desenho .bloco.com-aviso .caixa { stroke: var(--vscode-editorWarning-foreground); stroke-width: 2; }
+.desenho .bloco.com-erro .caixa { stroke: var(--vscode-errorForeground); stroke-width: 2.5; }
+.desenho .bloco.sem-posicao .caixa { stroke-dasharray: 5 3; }
+.desenho .selo.erro { fill: var(--vscode-errorForeground); font-weight: 600; }
+.desenho .selo.aviso { fill: var(--vscode-editorWarning-foreground); font-weight: 600; }
+.desenho .bloco:hover .caixa, .desenho .bloco:focus .caixa { stroke: var(--vscode-focusBorder); }
+.desenho .bloco:focus { outline: none; }
+.desenho .bloco.selecionado .caixa { stroke: var(--vscode-focusBorder); stroke-width: 3.5; }
+.desenho .bloco.achado .caixa { fill: var(--vscode-editor-findMatchHighlightBackground, var(--vscode-editorWidget-background)); stroke: var(--vscode-editor-findMatchBorder, var(--vscode-focusBorder)); stroke-width: 2.5; }
+.desenho.com-busca .bloco:not(.achado) { opacity: .45; }
+.desenho .seta path { fill: none; stroke: var(--vscode-foreground); stroke-opacity: .55; stroke-width: 1.5; }
+.desenho .seta.padrao path { stroke-dasharray: 6 4; }
+.desenho .seta.quebrada path { stroke: var(--vscode-errorForeground); stroke-opacity: .9; }
+.desenho .seta .rotulo { font-size: 10.5px; opacity: .8; }
+.desenho .ponta { fill: var(--vscode-foreground); fill-opacity: .7; }
+.desenho .ponta.quebrada { fill: var(--vscode-errorForeground); }
+.desenho .externo rect { fill: none; stroke: var(--vscode-panel-border); stroke-dasharray: 3 3; }
+.desenho .externo text { font-size: 11px; opacity: .8; }
+.desenho .externo.quebrado rect { stroke: var(--vscode-errorForeground); }
+.desenho .externo.quebrado text { fill: var(--vscode-errorForeground); opacity: 1; }
+.desenho.com-selecao .seta, .desenho.com-selecao .externo { opacity: .2; }
+.desenho.com-selecao .bloco:not(.selecionado):not(.vizinho) { opacity: .55; }
+.desenho.com-selecao .seta.ligada, .desenho.com-selecao .externo.ligada { opacity: 1; }
+.desenho .seta.ligada path { stroke-width: 2.5; stroke-opacity: .9; }
+/* Cobertura dos roteiros: em laranja, o que nenhum cenário percorre; esmaecido, o que não conta. */
+.desenho .bloco .anel { fill: none; stroke: var(--vscode-charts-orange, #d18616); stroke-width: 3; }
+.desenho .selo.sem-teste { fill: var(--vscode-charts-orange, #d18616); font-weight: 600; }
+.desenho .seta.sem-teste path { stroke: var(--vscode-charts-orange, #d18616); stroke-opacity: 1; stroke-width: 3; }
+.desenho .ponta.sem-teste { fill: var(--vscode-charts-orange, #d18616); fill-opacity: 1; }
+.desenho .bloco.fora-da-conta, .desenho .seta.fora-da-conta { opacity: .4; }
+
+/* Editor do subbot: formulário à esquerda, pré-visualização à direita. */
+.editor-subbot { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 12px; flex: 1; min-height: 0; }
+@media (max-width: 760px) { .editor-subbot { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+.formulario { overflow-y: auto; padding-right: 6px; }
+.formulario h3 { margin: 12px 0 4px; }
+.formulario label { display: block; margin: 8px 0 2px; font-weight: 600; font-size: .92em; }
+.formulario label .nota { font-weight: normal; }
+.formulario input[type=text], .formulario textarea, .formulario select { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); padding: 3px 6px; font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+.formulario select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border-color: var(--vscode-dropdown-border, var(--vscode-panel-border)); }
+.formulario textarea { resize: vertical; }
+.formulario textarea.codigo { font-family: var(--vscode-editor-font-family); font-size: .92em; }
+.formulario .invalido { border-color: var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground)); }
+.bloco-form { border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 4px 8px; margin: 6px 0; }
+.bloco-form > summary { padding: 2px 0; }
+.bloco-form.destacado { border-color: var(--vscode-focusBorder); box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
+.selo-form { font-size: .82em; border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 0 6px; margin-left: 4px; opacity: .85; }
+.selo-form.inicio { border-color: var(--vscode-charts-green, #3c9); }
+.acoes-bloco { float: right; }
+button.perigo { color: var(--vscode-errorForeground); }
+.item-lista, .linha-campos { display: flex; gap: 4px; align-items: flex-start; margin: 3px 0; }
+.item-lista textarea, .linha-campos input, .linha-campos textarea { flex: 1; }
+.linha-campos select { width: auto; flex: 1; }
+.saida-form { border-left: 2px solid var(--vscode-panel-border); padding-left: 6px; margin: 6px 0; }
+.seta-txt { padding: 3px 2px; opacity: .7; }
+.valor-opcao { min-width: 90px; padding: 3px 0; }
+.avancado { margin: 8px 0; }
+.avancado > summary { cursor: pointer; opacity: .85; }
+.previa { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--vscode-panel-border); padding-left: 10px; }
+.previa .area-desenho { min-height: 200px; }
+.previa .problemas { max-height: 30%; overflow-y: auto; padding-left: 18px; margin: 4px 0; font-size: .92em; }
+.previa .problemas li.erro { color: var(--vscode-errorForeground); }
+.previa .problemas li.aviso { color: var(--vscode-editorWarning-foreground); }
+.previa.desatualizada .area-desenho { opacity: .4; }
+.nota.erro { color: var(--vscode-errorForeground); opacity: 1; }
+
+/* Roteiro do bot DEV: índice à esquerda, passo à direita. */
+.avisos-roteiro .erro { margin: 6px 0; }
+.roteiro { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; }
+.indice, .conteudo-passo { overflow-y: auto; min-height: 0; padding-bottom: 16px; }
+.indice .parte { font-weight: 600; margin: 10px 0 2px; }
+.indice .item-passo { display: block; padding: 2px 4px; color: var(--vscode-foreground); border-radius: 2px; }
+.indice .item-passo.atual { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.indice .icone { display: inline-block; width: 1.2em; }
+.indice .ok .icone, .estado-ok.escolhido { color: var(--vscode-testing-iconPassed, var(--vscode-charts-green)); }
+.indice .falhou .icone, .estado-falhou.escolhido { color: var(--vscode-testing-iconFailed, var(--vscode-errorForeground)); }
+.conteudo-passo h2 { margin: 8px 0; }
+.texto-roteiro pre, .esperado pre, .tabela-md { background: var(--vscode-textCodeBlock-background); padding: 6px 8px; overflow-x: auto; font-family: var(--vscode-editor-font-family); font-size: .9em; white-space: pre-wrap; }
+.intro-parte { border-left: 3px solid var(--vscode-textLink-foreground); padding-left: 10px; opacity: .9; }
+.bloco-comandos { border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 4px 6px; margin: 8px 0; }
+.linha-comando { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.linha-comando code { flex: 1; white-space: pre-wrap; word-break: break-all; }
+.linha-comando.preparo code { opacity: .55; }
+.linha-comando.gravacao code { color: var(--vscode-editorWarning-foreground); }
+.linha-comando.extra code { font-style: italic; }
+button.grava { background: var(--vscode-inputValidation-warningBackground, #b58900); color: var(--vscode-foreground); border: 1px solid var(--vscode-editorWarning-foreground); }
+.resultado { border-top: 1px solid var(--vscode-panel-border); padding: 6px 0; }
+.marcador textarea { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); font-family: var(--vscode-font-family); }
+.estados button.escolhido { outline: 1px solid var(--vscode-focusBorder); font-weight: 600; }
+.navegar { margin-top: 16px; display: flex; justify-content: space-between; }
+@media (max-width: 700px) { .roteiro { grid-template-columns: 1fr; } }
+
+/* Conflitos do merge: a base e cada cópia lado a lado. */
+.conflito { border: 1px solid var(--vscode-panel-border); border-left-width: 4px; border-radius: 4px; padding: 4px 12px 10px; margin: 12px 0; }
+.conflito.pendente { border-left-color: var(--vscode-editorWarning-foreground); }
+.conflito.escolhido { border-left-color: var(--vscode-charts-green, #3c9); }
+.conflito h3 { font-size: 1.05em; margin: 8px 0; }
+.lados { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.lado-merge { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 4px 8px 6px; }
+.lado-merge.vale { border-color: var(--vscode-focusBorder); }
+.lado-merge h4 { margin: 4px 0; }
+.lado-merge pre { flex: 1; margin: 0 0 6px; padding: 6px 8px; max-height: 320px; overflow: auto; background: var(--vscode-textCodeBlock-background); font-family: var(--vscode-editor-font-family); font-size: .92em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.manual textarea { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); font-family: var(--vscode-editor-font-family); font-size: .92em; padding: 4px 6px; }
+.aviso-merge { border-left: 3px solid var(--vscode-editorWarning-foreground); padding-left: 8px; }

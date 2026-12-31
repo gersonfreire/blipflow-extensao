@@ -1,0 +1,17 @@
+{
+  "nome": "Loja Exemplo: novo horário, evento de consulta e pedidos de outra loja",
+  "ops": [
+    { "op": "replaceText", "match": { "title": "Horários" }, "expect": 1,
+      "find": "das 9h às 18h", "with": "das 8h às 20h" },
+    { "op": "addAction", "match": { "title": "Status do pedido" }, "expect": 1, "where": "entering",
+      "action": { "type": "TrackEvent", "$title": "Registro pedido consultado",
+                  "settings": { "category": "pedido", "action": "consultado", "extras": {} } } },
+    { "op": "rename", "match": { "title": "Opção inválida" }, "to": "[MSG] Opção inválida" },
+    { "op": "cloneBlock", "from": { "title": "Pedido não encontrado" }, "title": "Pedido de outra loja",
+      "replace": [ { "find": "Não reconheci esse número. Ele começa com PED e tem 5 dígitos.",
+                     "with": "Esse pedido é de outra loja. Confira o número no e-mail de compra." } ] },
+    { "op": "insertCondition", "match": { "title": "[INPUT] Número do pedido" }, "expect": 1, "position": "last",
+      "condition": { "variable": "pedidoValido", "comparison": "equals", "values": ["outra_loja"] },
+      "to": "Pedido de outra loja" }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "nome": "Teste blipflow subbot",
+  "descricao": "Subbot de teste para um bot [DEV] vazio (Passo 5F do roteiro de teste no DEV). Tem um menu em lista e o mesmo menu em texto, uma entrada com regex, script próprio, variável, registro de evento e volta ao roteador.",
+  "inicio": "Início [teste blipflow]",
+  "roteiro": "subbot-teste.roteiro.json",
+  "blocos": [
+    {
+      "titulo": "Início [teste blipflow]",
+      "proximo": "Boas-vindas [teste blipflow]"
+    },
+    {
+      "titulo": "[INPUT] Menu em lista",
+      "mensagens": ["Escolha uma opção da lista."],
+      "menu": { "arquivo": "../menu-loja.json", "formato": "lista" },
+      "entrada": "respostaLista",
+      "opcoes": {
+        "horarios": "Horários",
+        "pedido": "[INPUT] Número do pedido",
+        "atendente": "Falar com atendente"
+      },
+      "proximo": "Opção inválida"
+    },
+    {
+      "titulo": "Horários",
+      "mensagens": ["Funcionamos de segunda a sábado, das 9h às 18h.", "Agora o mesmo menu, em texto."],
+      "proximo": "[INPUT] Menu em texto"
+    },
+    {
+      "titulo": "[INPUT] Menu em texto",
+      "mensagens": ["Responda com o número ou o nome da opção."],
+      "menu": "../menu-loja.json",
+      "entrada": "respostaTexto",
+      "opcoes": {
+        "horarios": "Horários",
+        "pedido": "[INPUT] Número do pedido",
+        "atendente": "Falar com atendente"
+      },
+      "proximo": "Opção inválida"
+    },
+    {
+      "titulo": "[INPUT] Número do pedido",
+      "mensagens": ["Qual é o número do pedido? Ele começa com PED, por exemplo PED12345."],
+      "entrada": "numeroPedido",
+      "saidas": [
+        { "quando": { "variavel": "numeroPedido", "comparacao": "matches", "valores": ["^[Pp][Ee][Dd]\\d{5}$"] }, "para": "Status do pedido" }
+      ],
+      "depois": [
+        { "script": { "arquivo": "../subbot/scripts/normalizar-pedido.js", "entradas": ["numeroPedido"], "saida": "pedidoNormalizado", "titulo": "Normalizar pedido" } }
+      ],
+      "proximo": "Pedido não encontrado"
+    },
+    {
+      "titulo": "Status do pedido",
+      "mensagens": ["Seu pedido {{pedidoNormalizado}} está em separação."],
+      "proximo": "[INPUT] Menu em lista"
+    },
+    {
+      "titulo": "Pedido não encontrado",
+      "mensagens": ["Não reconheci esse número. Ele começa com PED e tem 5 números."],
+      "proximo": "[INPUT] Número do pedido"
+    },
+    {
+      "titulo": "Falar com atendente",
+      "mensagens": ["Vou passar você para o atendimento."],
+      "definir": { "fila": "teste-blipflow" },
+      "redirecionar": true
+    },
+    {
+      "titulo": "Opção inválida",
+      "mensagens": ["Não entendi. Escolha uma das opções."],
+      "proximo": "[INPUT] Menu em lista"
+    },
+    {
+      "titulo": "Boas-vindas [teste blipflow]",
+      "mensagens": ["Teste do blipflow: este fluxo foi montado do zero."],
+      "registro": { "categoria": "teste-blipflow", "acao": "inicio" },
+      "proximo": "[INPUT] Menu em lista"
+    }
+  ]
+}

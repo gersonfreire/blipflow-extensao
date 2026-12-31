@@ -1,0 +1,46 @@
+// Ligar o blipflow-simulador e abrir a página dele. O simulador não vem na extensão: ela só chama o que está instalado.
+import * as fs from 'fs';
+import * as http from 'http';
+import * as path from 'path';
+
+const PROGRAMA = path.join('bin', 'blipflow-simulador.js');
+
+// A pasta de trabalho do simulador tem este arquivo.
+export const ehPastaDoSimulador = (raiz: string) => fs.existsSync(path.join(raiz, 'simulador.json'));
+
+// Como ligar: o node com o arquivo do simulador (o da configuração ou o da pasta ao lado), ou o comando instalado.
+export function comoLigar(raiz: string, caminho = ''): { arquivo: string } | { comando: string } {
+  if (caminho) {
+    const arquivo = caminho.endsWith('.js') ? caminho : path.join(caminho, PROGRAMA);
+    if (!path.isAbsolute(arquivo) || !fs.existsSync(arquivo)) throw new Error(`a configuração blipflow.simulador.caminho aponta para ${arquivo}, que não existe; use o caminho inteiro da pasta do blipflow-simulador`);
+    return { arquivo };
+  }
+  const aoLado = path.join(raiz, '..', 'blipflow-simulador', PROGRAMA);
+  return fs.existsSync(aoLado) ? { arquivo: path.resolve(aoLado) } : { comando: 'blipflow-simulador iniciar .' };
+}
+
+const lerJson = (arq: string): any => { try { return JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { return null; } };
+
+// O endereço que o simulador anota ao ligar. Só vale desta máquina e com o código: o arquivo pode ter vindo de outra pessoa.
+export function paginaAnotada(raiz: string): { pagina: string; porta: number } | null {
+  const pagina = lerJson(path.join(raiz, 'pagina.json'))?.pagina;
+  const m = typeof pagina === 'string' ? /^http:\/\/127\.0\.0\.1:(\d{1,5})\/#codigo=[0-9a-f]{32}$/.exec(pagina) : null;
+  return m ? { pagina, porta: Number(m[1]) } : null;
+}
+
+// Depois de uma queda, o pagina.json fica: só vale se o simulador daquele código atende.
+export function paginaNoAr(raiz: string, prazoMs = 1500): Promise<string | null> {
+  const a = paginaAnotada(raiz);
+  if (!a) return Promise.resolve(null);
+  const codigo = a.pagina.split('codigo=')[1];
+  return new Promise((ok) => {
+    const r = http.get({ host: '127.0.0.1', port: a.porta, path: '/controle/estado?bot=', headers: { 'X-Codigo': codigo }, timeout: prazoMs }, (res) => { res.resume(); ok(res.statusCode === 200 ? a.pagina : null); });
+    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));
+  });
+}
+
+// O bloco que a pessoa clicou no depurador da página: { bot, id }, ou null.
+export function blocoPedido(texto: string): { bot: string; id: string } | null {
+  let p: any; try { p = JSON.parse(texto); } catch { return null; }
+  return p && typeof p.id === 'string' && p.id && typeof p.bot === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(p.bot) ? { bot: p.bot, id: p.id } : null;
+}
