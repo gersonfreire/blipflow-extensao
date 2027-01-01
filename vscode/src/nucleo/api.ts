@@ -253,7 +253,19 @@ export interface PlanoRenomeacao {
   citacoes: { tipo: string; onde: string; linhas?: number[] }[]; avisos: string[]; problemas: string[]; conferencia: string[]; mudou: boolean; ok: boolean;
 }
 
+// Os textos que o contato lê (src/textos.js). id serve para conferir e trocar; dentro: o caminho num conteúdo bruto.
+export interface AvisoDeTexto { tipo: 'vazio' | 'limite' | 'variavel' | 'condicao' | 'script' | 'cartao'; texto: string; caminho?: Caminho }
+export interface TextoDoBot {
+  id: string; blocoId: string; bloco: string; semCaminho: boolean; tipo: string; texto: string; tamanho: number; limite: number | null;
+  caminho: Caminho; dentro: Caminho | null; copias: Caminho[]; editavel: boolean; motivo: string | null; avisos: AvisoDeTexto[];
+}
+// Um trecho do arquivo (deslocamentos, fim exclusivo) e o que entra no lugar.
+export interface EdicaoDeTexto { inicio: number; fim: number; texto: string }
+
 export interface BlipflowApi {
+  listarTextos(entrada: EntradaFluxo): TextoDoBot[];
+  conferirTexto(entrada: EntradaFluxo, id: string, novo: string): AvisoDeTexto[];
+  trocarTexto(entrada: EntradaFluxo, troca: { id: string; de: string; para: string }): { texto: string; edicoes: EdicaoDeTexto[]; volta: EdicaoDeTexto[] };
   VERSAO_API: number;
   versao: string;
   lerFluxo(entrada: string | EntradaTexto | object): { fluxo: Record<string, any>; globais: unknown; envelope: boolean; crlf: boolean; blocos: number };

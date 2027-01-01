@@ -50,6 +50,7 @@ const AR = require('./achar-roteador');
 const PC = require('./preparar-conversa');
 const INF = require('./informados');
 const DEST = require('./destinos');
+const TX = require('./textos');
 
 // Cada segredo escrito nos documentos vira "(oculto N)", o mesmo número para o mesmo valor; null fica null.
 function ocultarSegredos(...documentos) {
@@ -496,6 +497,10 @@ module.exports = {
   migrar: MIG.migrar, gravarMigracao: MIG.gravarMigracao, relatorioMigracao: MIG.relatorioMigracao, diffMigracao: MIG.diffTexto,
   // onde cada variável aparece, e a troca do nome em todos os usos (offline; só gravarRenomeacao grava)
   variaveis: VAR.variaveis, usosDoFluxo: VAR.usosDoFluxo, agruparUsos: VAR.agrupar, relatorioVariaveis: VAR.relatorioVariaveis, roteirosDoFluxo: VAR.roteirosDoFluxo,
+  // os textos que o contato lê: listar, conferir um texto novo e trocar só ele (offline; não grava)
+  listarTextos: (entrada) => TX.listarTextos(abrirEntrada(entrada)),
+  conferirTexto: (entrada, id, novo) => TX.conferirTexto(abrirEntrada(entrada), id, novo),
+  trocarTexto: (entrada, troca) => TX.trocarTexto(abrirEntrada(entrada), troca),
   renomearVariavel: REN.planejar, gravarRenomeacao: REN.gravar, relatorioRenomeacao: REN.relatorio, avisosDaRenomeacao: REN.avisosDoPlano, conferirNomesDeVariavel: REN.conferirNomes,
   // versão nova da extensão nos arquivos dela, antes da tag (offline; só gravarRelease grava)
   prepararRelease: REL.prepararRelease, gravarRelease: REL.gravarRelease, relatorioRelease: REL.relatorioRelease, proximasVersoes: REL.proximasVersoes, ehPastaDaExtensao: REL.ehPastaDaExtensao,

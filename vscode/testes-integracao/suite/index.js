@@ -1078,6 +1078,34 @@ test('desenho do fluxo: Cobertura marca o que os roteiros não percorrem e mede 
   fs.unlinkSync(roteiro);
 });
 
+test('textos do bot: aplica no editor sem salvar, avisa antes, e desfaz', async () => {
+  const doc = await abrirFluxo('fluxo-textos.json', 'fluxo-loja.json');
+  const antes = doc.getText();
+  const painel = await vscode.commands.executeCommand('blipflow.revisarTextos', doc.uri);
+  assert.ok(painel.itens.length > 5);
+  const x = painel.itens.find((i) => i.bloco === 'Status do pedido');
+  // Sem a variável, avisa e não troca; com o segundo clique, troca a ação e o cartão.
+  const para = 'Seu pedido está em separação.';
+  const r = await painel.receber({ tipo: 'aplicar', id: x.id, de: x.texto, para });
+  assert.deepStrictEqual([r.trocou, r.avisos.map((a) => a.texto), doc.getText() === antes], [false, ['sumiu a variável {{numeroPedido}}'], true]);
+  assert.strictEqual((await painel.receber({ tipo: 'aplicar', id: x.id, de: x.texto, para, aceitar: true })).trocou, true);
+  assert.strictEqual(doc.getText().split(JSON.stringify(para)).length - 1, 2);
+  assert.ok(doc.isDirty, 'quem salva é a pessoa');
+  assert.strictEqual(painel.itens.find((i) => i.id === x.id).texto, para);
+  await tirarPrint('textos');
+  assert.strictEqual(await painel.receber({ tipo: 'desfazer' }), true);
+  assert.strictEqual(doc.getText(), antes);
+  // Ctrl+Z no editor também desfaz.
+  await painel.receber({ tipo: 'aplicar', id: x.id, de: x.texto, para, aceitar: true });
+  await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+  await vscode.commands.executeCommand('undo');
+  await esperar('o Ctrl+Z', () => doc.getText() === antes);
+  await painel.receber({ tipo: 'texto', id: x.id });
+  assert.match(vscode.window.activeTextEditor.document.getText(vscode.window.activeTextEditor.selection), /numeroPedido/);
+  await desfazer(doc);
+  painel.painel.dispose();
+});
+
 test('editor do subbot: formulário grava no .subbot.json, renomeia ligações e mostra a pré-visualização', async () => {
   const pasta = path.join(EX, 'subbot');
   const arq = path.join(pasta, 'formulario.subbot.json');

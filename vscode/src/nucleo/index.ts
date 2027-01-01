@@ -18,6 +18,7 @@ export * from './conexao';
 export * from './simulador';
 export * from './rascunho';
 export * from './desenho';
+export * from './textos';
 export * from './subbot';
 export * from './roteiroDev';
 export * from './biblioteca';

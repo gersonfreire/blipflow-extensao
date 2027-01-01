@@ -1132,4 +1132,4 @@ function relatorioRoteiro(rr, { resumo = false, cobertura = true } = {}) {
   return l.join('\n');
 }
 
-module.exports = { relogioDosScripts, tempoDeEspera, ACOES_SIMULADAS, respostaHttp, itemHttp, conteudoHttp, modeloDaUri, somarInformados, simularConversa, comAcoesGlobais, segredosDaConversa, respostasParaMostrar, conferir, raizQueSoEspera, ABERTURA, relatorioConversa, acharBloco, carregarRecursos, carregarHttp, carregarRoteiro, rodarRoteiro, relatorioRoteiro, MOTIVOS_DE_ERRO, MAX_PASSOS };
+module.exports = { COMPARACOES, relogioDosScripts, tempoDeEspera, ACOES_SIMULADAS, respostaHttp, itemHttp, conteudoHttp, modeloDaUri, somarInformados, simularConversa, comAcoesGlobais, segredosDaConversa, respostasParaMostrar, conferir, raizQueSoEspera, ABERTURA, relatorioConversa, acharBloco, carregarRecursos, carregarHttp, carregarRoteiro, rodarRoteiro, relatorioRoteiro, MOTIVOS_DE_ERRO, MAX_PASSOS };

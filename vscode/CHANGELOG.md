@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.15.0 (01/01/2027)
+
+- **Revisar textos do bot** (visão Fluxo, editor do fluxo e menu do arquivo): todas as mensagens, menus e botões numa tabela, na ordem da conversa. Dá para mudar o texto ali mesmo, com aviso de limite do WhatsApp, de variável que sumiu e de opção usada numa condição. A troca fica no editor: Ctrl+Z desfaz, e nada é salvo sozinho.
+
 ## 0.14.0 (01/01/2027)
 
 - **Baixar o fluxo traz os Recursos:** num bot DEV ou HMG, o **Baixar do bot** baixa junto os Recursos e as ações globais que o fluxo usa, prontos para a conversa simulada. Para baixar só o fluxo, desligue `blipflow.pull.recursos`.

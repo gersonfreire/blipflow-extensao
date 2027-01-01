@@ -26,6 +26,7 @@ import { ehFluxo, irPara, irParaUso, exigirConfianca } from './util';
 import { Conexao, ItemBot } from './conexao';
 import { IndicadorDoRascunho } from './rascunho';
 import { PainelDesenho, AcoesDoDesenho } from './desenho';
+import { PainelTextos } from './textos';
 import { EditorSubbot, TIPO_EDITOR_SUBBOT } from './editorSubbot';
 import { Biblioteca, DadosFuncao } from './biblioteca';
 import { PainelRoteiro } from './roteiroDev';
@@ -42,6 +43,7 @@ export interface ApiDaExtensao {
   gerarComparacaoMd: typeof gerarComparacaoMd;
   abrirDesenho: (fluxo: vscode.Uri, foco?: string) => Promise<PainelDesenho>;
   desenho: (fluxo: vscode.Uri) => PainelDesenho | null;
+  abrirTextos: (fluxo: vscode.Uri) => Promise<PainelTextos>;
   rascunho: IndicadorDoRascunho;
   editorSubbot: EditorSubbot;
   biblioteca: Biblioteca;
@@ -122,6 +124,15 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   };
   const simulador = new Simulador(() => conexao.raiz(), acoesDoDesenho.revelarNaArvore, falha);
   const abrirDesenho = (fluxo: vscode.Uri, foco?: string) => PainelDesenho.abrir(ctx.extensionUri, fluxo, acoesDoDesenho, foco);
+  const abrirTextos = (fluxo: vscode.Uri) => PainelTextos.abrir(ctx.extensionUri, fluxo, { revelarNaArvore: acoesDoDesenho.revelarNaArvore, desenhar: abrirDesenho });
+  // O arquivo (salvo ou não) é um fluxo? Se não for, avisa.
+  const conferirFluxo = async (fluxo: vscode.Uri): Promise<boolean> => {
+    if (pareceFluxo(new TextDecoder().decode(await vscode.workspace.fs.readFile(fluxo)))) return true;
+    const aberto = vscode.workspace.textDocuments.find((d) => d.uri.toString() === fluxo.toString());
+    if (aberto && pareceFluxo(aberto.getText())) return true;
+    vscode.window.showWarningMessage('Blipflow: esse arquivo não parece um fluxo do Builder (nenhum bloco com $contentActions).');
+    return false;
+  };
   const { provedor: editorSubbot, registro: registroSubbot } = EditorSubbot.registrar(ctx.extensionUri, avisarSobreFormatar);
   const biblioteca = new Biblioteca(ctx.extensionUri, saida);
   const renomear = new RenomearVariavel(saida, arvore, espelhos, fluxoAtual, (nome, texto, extensao) => textosDoDiff.guardar(nome, texto, extensao));
@@ -259,11 +270,12 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     vscode.commands.registerCommand('blipflow.desenharFluxo', async (uri?: vscode.Uri) => {
       const fluxo = fluxoAtual(uri) ?? await escolherFluxo('Desenhar este fluxo');
       if (!fluxo) return;
-      if (!pareceFluxo(new TextDecoder().decode(await vscode.workspace.fs.readFile(fluxo)))) {
-        const aberto = vscode.workspace.textDocuments.find((d) => d.uri.toString() === fluxo.toString());
-        if (!aberto || !pareceFluxo(aberto.getText())) { vscode.window.showWarningMessage('Blipflow: esse arquivo não parece um fluxo do Builder (nenhum bloco com $contentActions).'); return; }
-      }
-      try { return await abrirDesenho(fluxo); } catch (e) { falha(e); }
+      try { if (await conferirFluxo(fluxo)) return await abrirDesenho(fluxo); } catch (e) { falha(e); }
+    }),
+    vscode.commands.registerCommand('blipflow.revisarTextos', async (uri?: vscode.Uri) => {
+      const fluxo = fluxoAtual(uri) ?? await escolherFluxo('Revisar os textos deste fluxo');
+      if (!fluxo) return;
+      try { if (await conferirFluxo(fluxo)) return await abrirTextos(fluxo); } catch (e) { falha(e); }
     }),
     vscode.commands.registerCommand('blipflow.mostrarNoDesenho', async (item?: Item) => {
       if (!item || item.tipo !== 'bloco' || !arvore.uri) return;
@@ -363,7 +375,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   vscode.workspace.textDocuments.forEach((d) => diagnosticos.conferir(d));
   seguirEditor(vscode.window.activeTextEditor);
   roteiros.descobrir().catch(() => undefined);
-  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, salvarCenario, abrirDiff, conexao, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), editorSubbot, biblioteca,
+  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, salvarCenario, abrirDiff, conexao, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
     abrirRoteiroDev, roteiroDev: () => PainelRoteiro.aberto, usarInteracaoDoRoteiro: (i) => PainelRoteiro.usarInteracao(ctx, i) };
 }
 

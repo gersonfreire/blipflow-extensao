@@ -208,3 +208,17 @@ button.grava { background: var(--vscode-inputValidation-warningBackground, #b589
 .lado-merge pre { flex: 1; margin: 0 0 6px; padding: 6px 8px; max-height: 320px; overflow: auto; background: var(--vscode-textCodeBlock-background); font-family: var(--vscode-editor-font-family); font-size: .92em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .manual textarea { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); font-family: var(--vscode-editor-font-family); font-size: .92em; padding: 4px 6px; }
 .aviso-merge { border-left: 3px solid var(--vscode-editorWarning-foreground); padding-left: 8px; }
+
+/* Textos do bot: uma linha por texto, editável no lugar. */
+.textos th { position: sticky; top: var(--altura-da-barra, 40px); background: var(--vscode-editor-background); z-index: 1; }
+.textos td:nth-child(1) { width: 20%; }
+.textos td:nth-child(2) { width: 7em; }
+.textos .tamanho, .textos th:nth-child(4) { width: 6em; text-align: right; white-space: nowrap; }
+.textos .tamanho.passou { color: var(--vscode-errorForeground); font-weight: 600; }
+.textos textarea { display: block; width: calc(100% + 10px); margin: -3px -5px; box-sizing: border-box; resize: none; overflow: hidden; font: inherit; background: transparent; color: var(--vscode-input-foreground); border: 1px solid transparent; padding: 2px 4px; }
+.textos textarea:hover { border-color: var(--vscode-input-border, var(--vscode-panel-border)); }
+.textos textarea:focus, .textos .editando textarea { background: var(--vscode-input-background); border-color: var(--vscode-focusBorder); outline: none; }
+.textos [hidden], .barra [hidden] { display: none; }
+.avisos-texto { margin: 6px 0 2px; padding-left: 18px; font-size: .92em; color: var(--vscode-editorWarning-foreground); }
+.avisos-texto:empty { display: none; }
+.barra select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); padding: 3px; max-width: 260px; }

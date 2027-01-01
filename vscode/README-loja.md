@@ -21,6 +21,7 @@ Requer VS Code 1.90 ou mais recente, ou um editor compatível, no Windows, Linux
 - **Roteiros de teste** (`*.roteiro.json`) no Test Explorer, um teste por cenário. A conversa simulada vira um cenário com **Salvar cenário…**.
 - **Comparar conversas:** os mesmos cenários no fluxo de antes e no de depois da mudança, lado a lado, com o que muda para quem conversa com o bot.
 - **Desenho do fluxo** com as posições do Builder, zoom, busca, os blocos com problema marcados e o que os roteiros ainda não testam.
+- **Textos do bot numa tabela**: todas as mensagens, menus e botões, para revisar e mudar ali mesmo, com aviso do limite do WhatsApp e de variável perdida.
 - **Variáveis do fluxo**: quem grava e quem lê cada uma, e a troca do nome em todos os usos de uma vez, com o diff antes de gravar.
 - **Comparar fluxos** lado a lado, com relatório em Markdown.
 - **Juntar o trabalho da equipe** (merge): os conflitos aparecem lado a lado, para escolher o valor de cada um.

@@ -2,7 +2,7 @@
   "name": "blipflow",
   "displayName": "Blipflow",
   "description": "Edita os scripts, simula conversas, roda roteiros, compara e desenha fluxos do Builder do Blip dentro do VS Code, com um editor de subbot com pré-visualização; baixa e grava o rascunho de bots DEV e HMG com simulação e confirmação, com as chaves no cofre do sistema; guia o roteiro de teste no bot DEV passo a passo e monta a tabela de resultados.",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "publisher": "gersonfreire",
   "license": "MIT",
   "private": true,
@@ -226,6 +226,12 @@
         "icon": "$(type-hierarchy)"
       },
       {
+        "command": "blipflow.revisarTextos",
+        "title": "Revisar textos do bot",
+        "category": "Blipflow",
+        "icon": "$(list-flat)"
+      },
+      {
         "command": "blipflow.mostrarNoDesenho",
         "title": "Mostrar no desenho",
         "category": "Blipflow",
@@ -417,6 +423,11 @@
           "group": "navigation@5"
         },
         {
+          "command": "blipflow.revisarTextos",
+          "when": "view == blipflow.arvore && blipflow.temFluxo",
+          "group": "navigation@6"
+        },
+        {
           "command": "blipflow.doctor",
           "when": "view == blipflow.bots && blipflow.temBots && isWorkspaceTrusted",
           "group": "navigation@1"
@@ -591,6 +602,11 @@
           "group": "navigation@2"
         },
         {
+          "command": "blipflow.revisarTextos",
+          "when": "blipflow.fluxoAtivo",
+          "group": "navigation@3"
+        },
+        {
           "command": "blipflow.editarSubbot",
           "when": "resourceFilename =~ /\\.subbot\\.json$/ && activeCustomEditorId != 'blipflow.subbot'",
           "group": "navigation@1"
@@ -761,6 +777,11 @@
           "command": "blipflow.desenharFluxo",
           "when": "resourceExtname == .json && !listMultiSelection && !(resourceFilename =~ /\\.(ops|subbot|roteiro|menu|escolhas)\\.json$/)",
           "group": "7_blipflow@8"
+        },
+        {
+          "command": "blipflow.revisarTextos",
+          "when": "resourceExtname == .json && !listMultiSelection && !(resourceFilename =~ /\\.(ops|subbot|roteiro|menu|escolhas)\\.json$/)",
+          "group": "7_blipflow@9"
         },
         {
           "command": "blipflow.editarSubbot",
