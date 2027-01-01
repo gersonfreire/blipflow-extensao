@@ -631,7 +631,8 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
 
     // pull do rascunho: o mesmo arquivo do CLI, aberto na árvore.
     const base = path.join(TRABALHO, 'fluxos-baixados', 'lojaexemplodev_fluxo_rascunho_teste.json');
-    assert.strictEqual(await c.pull('loja-dev', { tipo: 'rascunho', parte: 'fluxo', arquivo: base }), base);
+    assert.strictEqual(await c.pull('loja-dev', { tipo: 'rascunho', parte: 'fluxo', arquivo: base, recursos: false }), base);
+    assert.ok(!fs.existsSync(path.join(TRABALHO, 'conversa-preparada')), 'sem os Recursos, só o fluxo');
     assert.strictEqual(fs.readFileSync(base, 'utf8'), JSON.stringify(publicado, null, 2));
     await esperar('a árvore mostrar o pull', () => ext.arvore.uri && ext.arvore.uri.fsPath === vscode.Uri.file(base).fsPath);
 
@@ -687,10 +688,9 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
       painel.painel.dispose();
     }
     // Preparar conversa: baixa do bot o que o fluxo usa, e a conversa acha tudo sozinha, agora e ao reabrir. Dois
-    // Recursos não existem no bot, e a pergunta é qual é o roteador.
+    // Recursos não existem em bot nenhum: não há o que perguntar, e o relatório diz.
     const aPreparar = await ext.abrirConversa(vscode.Uri.file(doBot));
     const preparado = path.join(TRABALHO, 'conversa-preparada', 'lojaexemplodev');
-    resp('escolher', (itens, o) => { assert.match(o.placeHolder, /2 Recursos não existem em loja-dev\. Qual é o roteador dele\?/); return itens.at(-1); });
     await aPreparar.receber({ tipo: 'preparar' });
     assert.deepStrictEqual(aPreparar.lista.itens.filter((x) => x.marca === 'para').map((x) => x.nome), ['lojaOpcoesMenu', 'lojaFormatoPedido'], c.relatorios.at(-1));
     assert.strictEqual((await aPreparar.receber({ tipo: 'assimMesmo' })).variaveis.saudacao, 'Olá!', c.relatorios.at(-1));
@@ -745,6 +745,16 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
     ext.conversa().painel.dispose();
     fs.writeFileSync(doBot, JSON.stringify(comVariavel, null, 2));
     fs.rmSync(path.join(preparado, '..'), { recursive: true, maxRetries: 10, retryDelay: 100 }); // o Windows pode segurar a pasta por instantes
+    // Baixar o fluxo traz junto os Recursos que ele usa, sem perguntar nada.
+    sim.recursos.set('lojaOpcoesMenu', { tipo: 'application/json', valor: { 1: 'horarios' } });
+    const comTudo = path.join(TRABALHO, 'fluxos-baixados', 'lojaexemplodev_fluxo_rascunho_com-recursos.json');
+    assert.strictEqual(await c.pull('loja-dev', { tipo: 'rascunho', parte: 'fluxo', arquivo: comTudo }), comTudo);
+    assert.ok(fs.existsSync(path.join(preparado, 'recursos', 'lojaOpcoesMenu.json')), c.relatorios.at(-1));
+    assert.match(c.relatorios.at(-1), /"lojaFormatoPedido": procurei/);
+    sim.recursos.delete('lojaOpcoesMenu'); fs.unlinkSync(comTudo);
+    fs.rmSync(path.join(preparado, '..'), { recursive: true, maxRetries: 10, retryDelay: 100 });
+    // O painel volta ao fluxo de antes, que é o da árvore nos testes seguintes.
+    await vscode.window.showTextDocument(vscode.Uri.file(base));
     assert.strictEqual(sets.length, 0, 'ler não grava nada');
 
     // push no DEV: cancelado na confirmação não grava; confirmado grava com backup.

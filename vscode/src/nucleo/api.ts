@@ -102,7 +102,11 @@ export interface ConferenciaComBot { pasta: string; arquivo: string | null; muda
 // Com valores: não é para mostrar. opcoesDasFontes tira daqui o que simularConversa recebe.
 export interface FontesDaConversa extends Pick<OpcoesConversa, 'recursos' | 'acoesGlobais' | 'variaveis' | 'contato' | 'config' | 'segredos' | 'bot'> { http: ItemHttp[]; globais: GlobaisDaConversa; bots: BotDoFluxo[]; problemas: string[]; informados: { bruto: { http: ItemHttp[] } } | null }
 export interface OpcoesDasFontes { recursos?: FonteDeRecursos; acoesGlobais?: FonteDeGlobais; raiz?: string; bots?: Record<string, BotCadastro>; bot?: string; automatico?: boolean; variaveis?: Record<string, unknown>; contato?: Record<string, unknown>; config?: Record<string, unknown>; segredos?: Record<string, unknown>; http?: string | unknown[] }
+// De onde vêm os Recursos que o bot não tem (src/achar-roteador.js). Só nomes.
+export interface OutroBot { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string }
+export interface ProcuraDeRecursos { nomes: string[]; semDono: string[]; lidos: number; naoLidos: { nome: string; motivo: string }[]; achados: { nome: string; id: string; ambiente: Ambiente; tem: string[] }[]; escolhido: string | null; trocou: boolean }
 export interface ConversaPreparada {
+  procura?: ProcuraDeRecursos | null;
   pasta: string; arquivo: string; fluxoBaixado: boolean; lista: ListaDeFaltas; mantidos: string[]; avisos: string[];
   preparo: { ausentes: { nome: string; motivo: string; baixar: boolean }[]; roteador: RoteadorPreparado | null; [k: string]: unknown };
 }
@@ -265,7 +269,8 @@ export interface BlipflowApi {
   textoDaPastaComRecursos(o: PastaComRecursos, x: RecursosAusentes): string;
   respostasParaMostrar(c: { respostas: string[]; resultado: ResultadoConversa }): string[];
   conferirConversa(entrada: EntradaFluxo, opcoes?: OpcoesDasFontes): ListaDeFaltas & { fontes: FontesDaConversa };
-  prepararConversa(o: { client: Cliente; bot: BotCadastro; nome: string; roteador?: { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string } | null; fluxo?: EntradaFluxo; tipo?: 'rascunho' | 'publicado'; todos?: boolean; raiz: string; bots?: Record<string, BotCadastro>; leitura?: Leitura }): Promise<ConversaPreparada>;
+  prepararConversa(o: { client: Cliente; bot: BotCadastro; nome: string; roteador?: { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string } | null; fluxo?: EntradaFluxo; tipo?: 'rascunho' | 'publicado'; todos?: boolean; raiz: string; bots?: Record<string, BotCadastro>; leitura?: Leitura; outrosBots?: () => OutroBot[] | Promise<OutroBot[]>; roteadorFixo?: boolean }): Promise<ConversaPreparada>;
+  comRoteador(texto: string, nome: string, roteador: string): string;
   conferirComBot(o: { client: Cliente; bot: BotCadastro; nome: string; roteador?: { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string } | null; raiz: string; bots?: Record<string, BotCadastro>; atualizar?: boolean; leitura?: Leitura }): Promise<ConferenciaComBot>;
   conversaDoDestino(entrada: EntradaFluxo, opcoes: OpcoesConversa, projeto: { raiz?: string; bots?: Record<string, BotCadastro> }): Promise<ConversaDoDestino | null>;
   destinoDoRedirecionamento(entrada: EntradaFluxo, r: Pick<Redirecionamento, 'endereco' | 'modelo'>, projeto: { raiz?: string; bots?: Record<string, BotCadastro> }): DestinoDoFluxo;

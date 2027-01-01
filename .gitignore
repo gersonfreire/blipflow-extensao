@@ -8,3 +8,12 @@ vscode/dist/
 vscode/out/
 vscode/prints-ci/
 test/.migrar-*/
+
+# Pastas de dado de trabalho (fluxo baixado de bot real não se versiona)
+fluxos-baixados/
+recursos-baixados/
+conversa-preparada/
+backups/
+pacotes/
+busca-local/
+trabalho/

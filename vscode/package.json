@@ -2,7 +2,7 @@
   "name": "blipflow",
   "displayName": "Blipflow",
   "description": "Edita os scripts, simula conversas, roda roteiros, compara e desenha fluxos do Builder do Blip dentro do VS Code, com um editor de subbot com pré-visualização; baixa e grava o rascunho de bots DEV e HMG com simulação e confirmação, com as chaves no cofre do sistema; guia o roteiro de teste no bot DEV passo a passo e monta a tabela de resultados.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "publisher": "gersonfreire",
   "license": "MIT",
   "private": true,
@@ -810,6 +810,11 @@
           "default": 300,
           "minimum": 0,
           "description": "Espera, em milissegundos, depois da última alteração antes de conferir o fluxo ou o script de novo."
+        },
+        "blipflow.pull.recursos": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ao baixar o fluxo de um bot DEV ou HMG, baixa junto os Recursos e as ações globais que ele usa, do bot e do roteador, para a pasta conversa-preparada. Só lê do Blip; senhas e tokens ficam ocultos."
         },
         "blipflow.push.vigiarMinutos": {
           "type": "number",

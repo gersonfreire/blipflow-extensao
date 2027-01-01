@@ -184,3 +184,18 @@ test('quadro: avisa quando a barra de status viu o rascunho mudar depois do prep
   const aviso = n.avisoDoRascunho(visto('mudou'), preparo); assert.match(aviso, /^O rascunho de loja-hmg mudou no Builder \(2 blocos\), visto às /);
   for (const [v, p] of [[visto('igual'), preparo], [visto('mudou', '$position'), preparo], [visto('mudou', '$title', 'outro'), preparo], [null, preparo], [visto('mudou'), { ...preparo, data: '2026-12-25T13:00:00.000Z' }], [visto('mudou'), { ...preparo, conferido: '2026-12-25T12:30:00.000Z' }]]) assert.strictEqual(n.avisoDoRascunho(v, p), null);
 });
+
+test('baixar o fluxo: os Recursos vêm junto, do roteador achado entre os outros bots, e o resumo diz de onde', async (t) => {
+  const fluxo = fluxoLoja(); const d = pasta();
+  const url = await plataforma(t, { lojahmg: { rascunho: fluxo, recursos: {} }, principalhmg: { recursos: {} }, roteadorhmg: { recursos: { lojaOpcoesMenu: recurso('lojaOpcoesMenu'), lojaFormatoPedido: recurso('lojaFormatoPedido') } } });
+  const bots = { 'loja-hmg': { id: 'lojahmg', ambiente: 'hmg' }, 'principal-hmg': { id: 'principalhmg', ambiente: 'hmg' }, 'roteador-hmg': { id: 'roteadorhmg', ambiente: 'hmg' } };
+  const arquivo = path.join(d, 'lojahmg_fluxo_rascunho_2027-01-01.json'); fs.writeFileSync(arquivo, JSON.stringify(fluxo));
+  const um = (nome) => ({ nome, bot: bots[nome], cred: cred(bots[nome].id, url) });
+  const base = { bot: bots['loja-hmg'], nome: 'loja-hmg', cred: cred('lojahmg', url), raiz: d, bots, tipo: 'rascunho', fluxo: { texto: JSON.stringify(fluxo), arquivo }, leitura: { esperas: [1] } };
+  const r = await n.prepararDoBot({ ...base, roteador: um('principal-hmg'), outros: async () => [um('principal-hmg'), um('roteador-hmg')] });
+  assert.deepStrictEqual(n.resumoDosRecursosDoFluxo(r), { texto: 'Os 2 Recursos que ele usa vieram junto, do bot e de roteador-hmg.', faltam: [] });
+  assert.ok(fs.existsSync(path.join(d, 'conversa-preparada', 'lojahmg', 'recursos-do-roteador', 'lojaOpcoesMenu.json')), r.texto);
+  assert.strictEqual(n.roteadorDoPreparo(d, bots['loja-hmg']), 'roteador-hmg', 'o certo fica lembrado');
+  const fixo = await n.prepararDoBot({ ...base, roteador: um('principal-hmg'), roteadorFixo: true, outros: async () => assert.fail('o do bots.json não se troca') });
+  assert.strictEqual(n.resumoDosRecursosDoFluxo(fixo).texto, 'Não vieram 2 Recursos dos 2 que ele usa: lojaFormatoPedido, lojaOpcoesMenu.');
+});

@@ -490,7 +490,8 @@ async function executar(argv, { terminal = terminalPadrao } = {}) {
         if (o.json) json(c); else out(PC.relatorioDaConferenciaComBot(c));
         return c.lista.param ? 1 : 0;
       }
-      const r = await PC.prepararConversa({ client, bot, nome: pos[0], roteador, fluxo: o.fluxo ? { arquivo: o.fluxo, lido: F.lerFluxo(o.fluxo) } : null, tipo, todos: !!o.todos, bots, comDestinos: !!o['com-destinos'], clienteDe });
+      const r = await PC.prepararConversa({ client, bot, nome: pos[0], roteador, fluxo: o.fluxo ? { arquivo: o.fluxo, lido: F.lerFluxo(o.fluxo) } : null, tipo, todos: !!o.todos, bots, comDestinos: !!o['com-destinos'], clienteDe, roteadorFixo: !!roteador,
+        outrosBots: () => Object.keys(bots).filter((n) => n !== pos[0]).map((n) => ({ nome: n, ...clienteDe(n) })) });
       if (o.json) json(r); else out(PC.relatorioPreparo(r));
       return r.lista.param ? 1 : 0;
     }

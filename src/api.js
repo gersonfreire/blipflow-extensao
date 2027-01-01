@@ -46,6 +46,7 @@ const PAC = require('./pacote');
 const CB = require('./comparar-bots');
 const PROC = require('./procurar');
 const RA = require('./recurso-ausente');
+const AR = require('./achar-roteador');
 const PC = require('./preparar-conversa');
 const INF = require('./informados');
 const DEST = require('./destinos');
@@ -470,6 +471,8 @@ module.exports = {
   // o que o fluxo precisa para a conversa: de onde vem, o que falta e baixar do bot (só prepararConversa e conferirComBot falam com o Blip)
   fontesDaConversa, conferirConversa, prepararConversa, conferirComBot, relatorioDaConferenciaComBot: PC.relatorioDaConferenciaComBot, textoDaMudancaNoBot: PC.textoDaMudanca, relatorioPreparo: PC.relatorioPreparo, notasDoPreparo: PC.notasDoPreparo,
   textoDoItemQueFalta: PC.textoDoItem, textoDasGlobais: PC.textoDasGlobais, textoDaPreparada: PC.textoDaPreparada, AVISO_GLOBAIS: PC.AVISO_GLOBAIS,
+  // o bots.json com o campo "roteador" de um bot, sem mudar o resto
+  comRoteador: AR.comRoteador,
   // para onde um redirecionamento leva, e a conversa com o bot de lá (offline)
   conversaDoDestino, destinoDoRedirecionamento, textoDoDestino: DEST.textoDoEstado,
   // o que não se baixa e a pessoa informa: respostas de API, variáveis de fora, contato, config e secret (offline)

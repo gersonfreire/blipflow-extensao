@@ -23,6 +23,7 @@ const V = require('./variaveis');
 const DEF = require('./definicoes');
 const R = require('./recursos');
 const RA = require('./recurso-ausente');
+const AR = require('./achar-roteador');
 const AG = require('./acoes-globais');
 const C = require('./conversa');
 const S = require('./segredos');
@@ -430,8 +431,11 @@ async function lerDoBot({ client, bot, roteador, lido, outros = [], tipo, todos,
     if (!contexto && ondeEsta.roteador.includes(n)) return { ...base, sugestao: null, motivo: `só existe no roteador ${roteador.nome}, e o bots.json diz "contextoDoRoteador": false` };
     if (semRoteador) return { ...base, baixar: true, motivo: `não existe no bot, e o roteador ${roteador.nome} não foi lido (${semRoteador})` };
     if (!roteador) return { ...base, baixar: true, motivo: 'não existe no bot; se ele fica no roteador, diga qual é' };
-    return { ...base, motivo: contexto ? 'não existe no bot nem no roteador' : 'não existe no bot' };
+    return { ...base, motivo: contexto ? `não existe no bot nem no roteador (${roteador.nome})` : 'não existe no bot' };
   });
+  // Os que o bot não tem, para procurar de onde vêm (achar-roteador.js). Com o contexto do roteador desligado, não há onde.
+  const foraDoBot = contexto ? usados.filter((n) => !ondeEsta.bot.includes(n)) : [];
+  const semDono = foraDoBot.filter((n) => !ondeEsta.roteador.includes(n));
   const porNomeNoBot = new Map(doBot.recursos.map((r) => [r.nome, r]));
   const diferentes = doRoteador.recursos.filter((r) => porNomeNoBot.has(r.nome) && !R.igualValor(r.valor, porNomeNoBot.get(r.nome).valor)).map((r) => r.nome);
 
@@ -449,7 +453,7 @@ async function lerDoBot({ client, bot, roteador, lido, outros = [], tipo, todos,
   const globais = temGlobais ? { ...parte(ocultarAcoesGlobais(g.dados), GLOBAIS), acoes: contarAcoes(g.dados), sha256Original: R.hashValor(g.dados) } : null;
   const configuracao = cfg.dados !== undefined ? { ...parte(S.ocultarValor(cfg.dados, null), CONFIGURACAO), sha256Original: R.hashValor(cfg.dados) } : null;
   return {
-    lido, completo, usados, ausentes, diferentes, falhas, registro, contexto, suposto, semRoteador, limposDoBot, limposDoRoteador, globais, configuracao,
+    lido, completo, usados, ausentes, foraDoBot, semDono, diferentes, falhas, registro, contexto, suposto, semRoteador, limposDoBot, limposDoRoteador, globais, configuracao,
     semGlobais: g.ausente || 'o bot não tem ações globais', semConfiguracao: cfg.ausente,
   };
 }
@@ -544,7 +548,9 @@ function listaDepois({ arquivo, lido, raiz, bots, bot }) {
 async function prepararConversa({ comDestinos = false, clienteDe, ...o } = {}) {
   const r = await prepararUm(o);
   if (!comDestinos) return r;
-  const { raiz = process.cwd(), bots, roteador = null, tipo, todos, agora, leitura } = o; const destinos = []; const vistos = new Map();
+  const { raiz = process.cwd(), bots, tipo, todos, agora, leitura } = o; const destinos = []; const vistos = new Map();
+  const achado = r.procura && r.procura.trocou ? clienteDe(r.procura.escolhido) : null;
+  const roteador = achado ? { nome: r.procura.escolhido, ...achado } : o.roteador || null;
   for (const d of r.lista.destinos) {
     if (!d.bot || !d.bot.id || d.bot.id === o.bot.id) continue;
     if (vistos.has(d.bot.nome)) { vistos.get(d.bot.nome).enderecos.push(d.endereco); continue; }
@@ -565,10 +571,13 @@ async function prepararConversa({ comDestinos = false, clienteDe, ...o } = {}) {
 // client, bot, nome: o do fluxo. roteador: { nome, bot, client } ou { nome, erro }, ou null. fluxo: { lido, arquivo }
 // de um fluxo já editado; sem ele, o do bot é baixado para fluxos-baixados/. tipo: rascunho ou publicado (o fluxo, as
 // ações globais e a configuração são da mesma versão). todos: baixa todos os Recursos, para nomes montados na hora.
+// outrosBots: função que dá os outros bots do bots.json ([{ nome, bot, client } ou { nome, bot, erro }]), para achar de onde
+// vêm os Recursos que nem o bot nem o roteador têm (procura, no resultado). roteadorFixo: o roteador é o que a pessoa
+// disse (bots.json ou opção), e não se troca por outro.
 // raiz: a pasta do projeto. Tudo é lido antes de gravar: se uma leitura falha, o preparo anterior fica como estava.
-// Devolve { pasta, arquivo (o do fluxo), fluxoBaixado, preparo, lista (listarFaltas), mantidos, informados (o que entrou
+// Devolve { pasta, arquivo (o do fluxo), fluxoBaixado, preparo, lista (listarFaltas), procura, mantidos, informados (o que entrou
 // no respostas-http.json e no valores.json), avisos }.
-async function prepararUm({ client, bot, nome, roteador = null, fluxo = null, tipo = 'rascunho', todos = false, raiz = process.cwd(), bots, agora = new Date(), leitura } = {}) {
+async function prepararUm({ client, bot, nome, roteador = null, fluxo = null, tipo = 'rascunho', todos = false, raiz = process.cwd(), bots, agora = new Date(), leitura, outrosBots = null, roteadorFixo = false } = {}) {
   if (!['rascunho', 'publicado'].includes(tipo)) throw new Error(`o tipo deve ser rascunho ou publicado (veio ${JSON.stringify(tipo)})`);
   exigirBot(nome, bot);
   const avisos = [];
@@ -582,12 +591,22 @@ async function prepararUm({ client, bot, nome, roteador = null, fluxo = null, ti
     if (f.ausente) throw new Error(`o fluxo (${tipo}) de ${nome || bot.id} não foi lido: ${f.ausente}. Nada foi gravado.`);
     texto = JSON.stringify(f.dados, null, 2); lido = F.abrir(f.dados); parte = parteDoFluxo(f.dados, texto);
   }
-  const dados = await lerDoBot({ client, bot, roteador, lido, tipo, todos, leitura });
+  let dados = await lerDoBot({ client, bot, roteador, lido, tipo, todos, leitura });
+  let procura = null;
+  if (outrosBots && !roteadorFixo && dados.semDono.length) {
+    const outros = await outrosBots();
+    procura = { ...await AR.procurarRecursos({ nomes: dados.foraDoBot, bot, candidatos: outros, leitura }), trocou: false };
+    if (procura.escolhido && (!roteador || procura.escolhido !== roteador.nome)) {
+      roteador = outros.find((c) => c.nome === procura.escolhido); procura.trocou = true;
+      dados = await lerDoBot({ client, bot, roteador, lido, tipo, todos, leitura });
+    }
+    procura.semDono = dados.semDono;
+  }
   if (!fluxo) { noDisco = arquivoDoFluxo(raiz, bot, tipo, texto, agora); arquivo = noDisco.arq; }
   const g = gravarPasta({ raiz, bot, nome, roteador, tipo, todos, dados, arquivo, fluxo: parte, agora });
   avisos.push(...g.avisos);
   if (noDisco) avisos.push(...guardarFluxo({ raiz, bot, tipo, noDisco, texto, lido }));
-  return { pasta: g.pasta, arquivo, fluxoBaixado: !fluxo, preparo: g.preparo, lista: listaDepois({ arquivo, lido, raiz, bots, bot }), mantidos: g.mantidos, informados: g.informados, avisos };
+  return { pasta: g.pasta, arquivo, fluxoBaixado: !fluxo, preparo: g.preparo, lista: listaDepois({ arquivo, lido, raiz, bots, bot }), mantidos: g.mantidos, informados: g.informados, procura, avisos };
 }
 
 // ---- conferir com o bot ----
@@ -757,6 +776,18 @@ function notasDoPreparo(lista) {
   return l;
 }
 
+// De onde vieram os Recursos que o bot não tem, ou onde eles estão. Só nomes de bots e de Recursos.
+function textoDaProcura({ procura: q, preparo: p }, { comando = true } = {}) {
+  if (!q) return [];
+  const l = []; const achado = q.achados.find((x) => x.nome === q.escolhido); const outros = plural(q.lidos, 'outro bot', 'outros bots');
+  if (q.trocou) l.push(`  ✓ roteador: ${q.escolhido}, achado pelos Recursos (tem ${achado.tem.length} dos ${q.nomes.length} que o bot não tem). Para fixar, ponha "roteador": "${q.escolhido}" em "${p.bot.nome}" no bots.json`);
+  else if (q.achados.length && !q.escolhido) l.push(`  ! Recursos que faltam estão em: ${q.achados.slice(0, 5).map((x) => `${x.nome} (${x.tem.length} de ${q.nomes.length})`).join(', ')}${q.achados.length > 5 ? ` e mais ${q.achados.length - 5}` : ''}. Diga qual é o roteador${comando ? ' com --roteador' : ''} ou no campo "roteador" do bots.json`);
+  else if (q.semDono.length) l.push(`  ! ${listaDe(q.semDono)}: procurei ${q.lidos === 1 ? 'em' : 'nos'} ${outros} do bots.json, e nenhum tem`);
+  if (q.trocou && q.semDono.length) l.push(`  ! ${listaDe(q.semDono)}: nem o bot nem ${q.escolhido} têm`);
+  if (q.semDono.length && q.naoLidos.length) l.push(`  ! não deu para procurar em ${listaDe(q.naoLidos.map((x) => x.nome), 5)} (${q.naoLidos[0].motivo})`);
+  return l;
+}
+
 function relatorioPreparo(r, { raiz = process.cwd(), comando = true, relativo = (a) => path.relative(raiz, a) || a } = {}) {
   const { preparo: p, lista } = r; const amb = (x) => String(x.ambiente || '').toUpperCase();
   const l = [`Lido de ${p.bot.nome || p.bot.id} (${amb(p.bot)})${p.roteador && p.roteador.lido ? ` e do roteador ${p.roteador.nome} (${amb(p.roteador)})` : ''}. Nada foi gravado no Blip.`];
@@ -771,6 +802,7 @@ function relatorioPreparo(r, { raiz = process.cwd(), comando = true, relativo = 
     if (criados.length) l.push(`  ✓ para você completar com valores fictícios: ${criados.join(' e ')}`);
     for (const [arq, nomes] of Object.entries(acrescentados)) l.push(`  ✓ ${arq}: entrou no fim ${listaDe(nomes)}; o que você já preencheu não mudou`);
   }
+  l.push(...textoDaProcura(r, { comando }));
   if (p.todos) l.push(`  ✓ todos os Recursos baixados: ${p.recursos.length}`);
   l.push(`  pasta: ${relativo(r.pasta)} (fora do Git)`);
   r.mantidos.forEach((f) => l.push(`  · ${f}: mantido como você deixou; apague o arquivo para baixar de novo`));

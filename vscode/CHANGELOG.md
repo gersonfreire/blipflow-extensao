@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.14.0 (01/01/2027)
+
+- **Baixar o fluxo traz os Recursos:** num bot DEV ou HMG, o **Baixar do bot** baixa junto os Recursos e as ações globais que o fluxo usa, prontos para a conversa simulada. Para baixar só o fluxo, desligue `blipflow.pull.recursos`.
+- **Roteador achado sozinho:** quando o `bots.json` não diz qual é o roteador, a extensão o acha pelos Recursos que faltam e oferece gravá-lo no `bots.json`. Antes, um roteador escolhido errado ficava lembrado, e a lista dizia só "não existe no bot nem no roteador".
+
 ## 0.13.0 (31/12/2026)
 
 - **Ligar o simulador** e **Abrir a página do simulador** (menu `…` da visão Bots): ligam o blipflow-simulador da pasta aberta num terminal e abrem a página numa aba da IDE. Clicar em **na IDE**, num bloco do passo a passo, mostra o bloco no fluxo e na árvore.

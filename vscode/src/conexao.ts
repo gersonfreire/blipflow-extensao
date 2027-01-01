@@ -10,7 +10,7 @@ import * as path from 'path';
 import {
   api, BotCadastro, Credencial, CofreDaJanela, chaveDoCofre, lerBots, conferirUrl, montarCredencial, lerCredencial, guardarCredencial,
   semSegredos, podeGravar, basesDoPull, arquivoDoPull, pastaDoBackup, pastaDosRecursos, ambienteDeProxy, doctorDosBots,
-  pullDoBot, backupDoBot, compararDoisBots, procurarNosBots, textoDaVerificacao, recursosPullDoBot, prepararDoBot, conferirPreparoDoBot, roteadorDoPreparo, ConferenciaComBot, ConversaPreparada, RoteadorDoBot, simularPush, gravarPush, resumoDoPush,
+  pullDoBot, resumoDosRecursosDoFluxo, backupDoBot, compararDoisBots, procurarNosBots, textoDaVerificacao, recursosPullDoBot, prepararDoBot, conferirPreparoDoBot, roteadorDoPreparo, ConferenciaComBot, ConversaPreparada, RoteadorDoBot, simularPush, gravarPush, resumoDoPush,
   conferirPushDoBot, avisoDoPush, gravarRascunhoRelido, ConferenciaPush,
   EstadoDesfazer, ResultadoDesfazer, simularDesfazer, gravarDesfazer, avisoDoDesfazer, resumoDoDesfazer,
   pedidoDoNome, simularRecursos, gravarRecursos, resumoDosRecursos, Ambiente, BotDoEnv, botsDoEnv, botsJsonDoEnv,
@@ -543,7 +543,7 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
     } catch (e) { this.falha('doctor', e); return undefined; }
   }
 
-  async pull(alvo?: Alvo, o: { tipo?: 'rascunho' | 'publicado'; parte?: 'fluxo' | 'acoes-globais' | 'configuracao'; arquivo?: string } = {}): Promise<string | undefined> {
+  async pull(alvo?: Alvo, o: { tipo?: 'rascunho' | 'publicado'; parte?: 'fluxo' | 'acoes-globais' | 'configuracao'; arquivo?: string; recursos?: boolean } = {}): Promise<string | undefined> {
     if (!this.confiavel()) return undefined;
     const b = await this.bot(alvo, 'Bot para baixar', { soComChave: true });
     if (!b) return undefined;
@@ -570,9 +570,40 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
       this.emissorDoRascunho.fire({});
       this.relatar(r.texto);
       if (parte === 'fluxo') await this.mostrarFluxo(vscode.Uri.file(arquivo));
-      if (!o.arquivo) vscode.window.showInformationMessage(`Blipflow: ${parte} (${tipo}) de ${b.nome} salvo em ${path.basename(arquivo)}.${parte === 'fluxo' && tipo === 'rascunho' ? ' Use este arquivo como base do push.' : ''}`);
+      const salvo = `Blipflow: ${parte} (${tipo}) de ${b.nome} salvo em ${path.basename(arquivo)}.${parte === 'fluxo' && tipo === 'rascunho' ? ' Use este arquivo como base do push.' : ''}`;
+      const comRecursos = parte === 'fluxo' && (o.recursos ?? vscode.workspace.getConfiguration('blipflow').get<boolean>('pull.recursos', true));
+      if (comRecursos && podeGravar(b.bot)) await this.recursosDoFluxoBaixado(b, arquivo, tipo, salvo);
+      else if (!o.arquivo) vscode.window.showInformationMessage(`${salvo}${comRecursos ? ' Os Recursos não vieram: de um bot PRD, só o fluxo é baixado.' : ''}`);
       return arquivo;
     } catch (e) { this.falha(`pull de ${b.nome}`, e); return undefined; }
+  }
+
+  // O fluxo baixado traz junto os Recursos e as ações globais que ele usa (a pasta do Preparar conversa). Não pergunta
+  // nada: se houver dúvida sobre o roteador, o aviso diz o que não veio e dá o botão para escolher.
+  private async recursosDoFluxoBaixado(b: ItemBot, arquivo: string, tipo: 'rascunho' | 'publicado', salvo: string): Promise<void> {
+    const fluxo = vscode.Uri.file(arquivo);
+    const p = await this.prepararConversa(b, { fluxo, tipo, semPerguntar: true });
+    if (!p) { vscode.window.showWarningMessage(`${salvo} Os Recursos não vieram; veja o painel Saída.`); return; }
+    const { texto, faltam } = resumoDosRecursosDoFluxo(p);
+    const ESCOLHER = 'Escolher o roteador'; const RELATORIO = 'Ver relatório'; const FIXAR = 'Gravar o roteador no bots.json';
+    const botoes = [...(faltam.length && p.procura?.achados.length && !p.procura.escolhido ? [ESCOLHER] : []), ...(p.procura?.trocou ? [FIXAR] : []), ...(faltam.length ? [RELATORIO] : [])];
+    (faltam.length ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`${salvo} ${texto}`, ...botoes).then((x) => {
+      if (x === ESCOLHER) this.prepararConversa(b, { fluxo, tipo });
+      else if (x === FIXAR) this.fixarRoteador(b.nome, p.procura!.escolhido!);
+      else if (x === RELATORIO) this.saida.show(true);
+    });
+  }
+
+  // Grava no bots.json o roteador de um bot: o push e os próximos preparos usam. Só esse campo muda.
+  async fixarRoteador(nome: string, roteador: string): Promise<boolean> {
+    const arq = path.join(this.raiz(), 'bots.json');
+    try {
+      if (docAberto(vscode.Uri.file(arq))?.isDirty) throw new Error('o bots.json tem alterações não salvas; salve ou descarte antes');
+      fs.writeFileSync(arq, api.comRoteador(fs.readFileSync(arq, 'utf8'), nome, roteador), 'utf8');
+      this.atualizar();
+      vscode.window.showInformationMessage(`Blipflow: o bots.json agora diz que o roteador de ${nome} é ${roteador}.`);
+      return true;
+    } catch (e) { this.falha('gravar o roteador no bots.json', e); return false; }
   }
 
   async backup(alvo?: Alvo, o: { pasta?: string; semRecursos?: boolean } = {}): Promise<string | undefined> {
@@ -684,9 +715,9 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
   }
 
   // Preparar conversa: baixa do bot, e do roteador dele, só o que o fluxo usa. fluxo: o que já está aberto, sem
-  // baixar outro; sem ele, o rascunho do bot. O roteador vem do bots.json, do último preparo ou, se faltar
-  // algum Recurso e ninguém disser qual é, de uma pergunta. Só lê do Blip; PRD é recusado.
-  async prepararConversa(alvo?: Alvo, o: { fluxo?: vscode.Uri; todos?: boolean; pasta?: string } = {}): Promise<ConversaPreparada | undefined> {
+  // baixar outro; sem ele, o rascunho do bot. O roteador vem do bots.json; sem ele, é achado entre os outros bots
+  // pelos Recursos que faltam e, na dúvida, perguntado. Só lê do Blip; PRD é recusado.
+  async prepararConversa(alvo?: Alvo, o: { fluxo?: vscode.Uri; todos?: boolean; pasta?: string; tipo?: 'rascunho' | 'publicado'; semPerguntar?: boolean } = {}): Promise<ConversaPreparada | undefined> {
     if (!this.confiavel()) return undefined;
     const b = await this.bot(alvo, o.fluxo ? `De que bot é ${path.basename(o.fluxo.fsPath)}?` : 'Bot para preparar a conversa (DEV ou HMG)', { soGravaveis: true, soComChave: true });
     if (!b) return undefined;
@@ -696,18 +727,30 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
     const raiz = o.pasta ?? (o.fluxo ? vscode.workspace.getWorkspaceFolder(o.fluxo)?.uri.fsPath ?? path.dirname(o.fluxo.fsPath) : await this.pastaParaGuardar('Onde guardar o fluxo e a pasta da conversa'));
     if (!raiz) return undefined;
     const { bots } = this.lerBots(); const comNome = (nome: string) => this.roteadorChamado(nome);
-    const preparar = (roteador: RoteadorDoBot | null) => this.comProgresso(`preparando a conversa com ${b.nome}`, () => prepararDoBot({
-      bot: b.bot, nome: b.nome, cred, roteador, raiz, bots, todos: o.todos, fluxo: o.fluxo ? entradaDe(o.fluxo) : undefined,
+    // Os outros DEV e HMG: simulado só com simulado, real só com real.
+    const outros = async () => {
+      const l: RoteadorDoBot[] = []; const simulado = api.chaveSimulada(cred.auth);
+      for (const [nome, bot] of Object.entries(bots)) {
+        if (nome === b.nome || !podeGravar(bot)) continue;
+        const c = await this.credencial(bot);
+        if (!c || api.chaveSimulada(c.auth) === simulado) l.push({ nome, bot, cred: c });
+      }
+      return l;
+    };
+    const preparar = (roteador: RoteadorDoBot | null, roteadorFixo: boolean) => this.comProgresso(`preparando a conversa com ${b.nome}`, () => prepararDoBot({
+      bot: b.bot, nome: b.nome, cred, roteador, raiz, bots, tipo: o.tipo, todos: o.todos, fluxo: o.fluxo ? entradaDe(o.fluxo) : undefined, outros, roteadorFixo,
     }));
     try {
       const anterior = roteadorDoPreparo(raiz, b.bot);
-      let r = await preparar(await this.roteadorDe(b.bot) ?? (anterior ? await comNome(anterior) : null));
-      const faltam = r.preparo.roteador ? 0 : r.preparo.ausentes.filter((x) => x.baixar).length;
-      if (faltam) {
-        const outros = [];
-        for (const [nome, bot] of Object.entries(bots)) if (nome !== b.nome && podeGravar(bot) && await this.credencial(bot)) outros.push({ label: nome, description: `${this.amb(bot)} · ${bot.id}`, nome });
-        const e = outros.length ? await this.interacao.escolher([...outros, { label: 'Não tem roteador, ou seguir sem ele', nome: '' }], { placeHolder: `${faltam === 1 ? 'Um Recurso não existe' : `${faltam} Recursos não existem`} em ${b.nome}. Qual é o roteador dele?` }) : undefined;
-        if (e?.nome) r = await preparar(await comNome(e.nome));
+      const declarado = await this.roteadorDe(b.bot);
+      let r = await preparar(declarado ?? (anterior ? await comNome(anterior) : null), !!declarado);
+      const q = r.procura;
+      if (q && q.achados.length && !q.escolhido && !o.semPerguntar) {
+        const e = await this.interacao.escolher([
+          ...q.achados.map((x) => ({ label: x.nome, description: `${this.amb(bots[x.nome])} · tem ${x.tem.length} de ${q.nomes.length}`, detail: x.tem.join(', '), nome: x.nome })),
+          { label: 'Nenhum destes, seguir sem os Recursos', description: '', detail: '', nome: '' },
+        ], { placeHolder: `${q.nomes.length === 1 ? 'Um Recurso não existe' : `${q.nomes.length} Recursos não existem`} em ${b.nome}. Qual é o roteador dele?` });
+        if (e?.nome) r = await preparar(await comNome(e.nome), true);
       }
       this.emissorDoRascunho.fire({});
       this.relatar(r.texto);

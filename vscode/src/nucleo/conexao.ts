@@ -4,7 +4,7 @@
 // escolhe os arquivos, pergunta e confirma; estas funções recebem tudo por parâmetro.
 import * as fs from 'fs';
 import * as path from 'path';
-import { api, Ambiente, BotCadastro, Cliente, ConferenciaPush, EntradaTexto, ItemDoctor, Leitura, ParteDoPush, PlanoGlobais, PlanoRecursos, ResultadoDesfazer, ResultadoGlobais, ResultadoDiff, ResultadoPush, Roteador } from './api';
+import { ConversaPreparada, api, Ambiente, BotCadastro, Cliente, ConferenciaPush, EntradaTexto, ItemDoctor, Leitura, ParteDoPush, PlanoGlobais, PlanoRecursos, ResultadoDesfazer, ResultadoGlobais, ResultadoDiff, ResultadoPush, Roteador } from './api';
 
 // O que o cofre guarda para um bot (por id): o cabeçalho "Key ..." e o endereço da API de comandos.
 // O endereço fica junto da chave, e não no workspace, para que um bots.json ou um .vscode/settings.json
@@ -392,16 +392,19 @@ export async function recursosPullDoBot(o: Opcoes & { bot: BotCadastro; nome: st
   return { ...r, texto: l.join('\n') };
 }
 
-// O roteador com o cliente dele, ou por que não dá para ler.
-function roteadorParaLer(o: Opcoes & { roteador: RoteadorDoBot | null }) {
-  const r = o.roteador;
-  return !r ? null : !r.bot ? { nome: r.nome, erro: 'ele não está no bots.json' } : !r.cred ? { nome: r.nome, bot: r.bot, erro: 'sem chave no cofre' } : { nome: r.nome, bot: r.bot, client: cliente(r.bot, r.cred, false, o) };
+// Um bot para ler (o roteador, ou os outros do bots.json) com o cliente dele, ou por que não dá para ler.
+function botParaLer(r: RoteadorDoBot, o: Opcoes) {
+  return !r.bot ? { nome: r.nome, erro: 'ele não está no bots.json' } : !r.cred ? { nome: r.nome, bot: r.bot, erro: 'sem chave no cofre' } : { nome: r.nome, bot: r.bot, client: cliente(r.bot, r.cred, false, o) };
 }
 
+const roteadorParaLer = (o: Opcoes & { roteador: RoteadorDoBot | null }) => (o.roteador ? botParaLer(o.roteador, o) : null);
+
 // Preparar conversa: baixa o que o fluxo usa do bot e do roteador (só leitura) para raiz/conversa-preparada/<id>/.
+// outros: os outros bots do bots.json, para achar de onde vêm os Recursos que faltam; roteadorFixo: o do bots.json não se troca.
 // fluxo: o já editado, sem baixar outro. O roteador é o do cadastro ou o que a pessoa escolheu.
-export async function prepararDoBot(o: Opcoes & { bot: BotCadastro; nome: string; cred: Credencial; roteador: RoteadorDoBot | null; raiz: string; fluxo?: EntradaTexto; todos?: boolean; bots?: Record<string, BotCadastro> }) {
-  const p = await api.prepararConversa({ client: cliente(o.bot, o.cred, false, o), bot: o.bot, nome: o.nome, roteador: roteadorParaLer(o), fluxo: o.fluxo, todos: o.todos, raiz: o.raiz, bots: o.bots, leitura: o.leitura });
+export async function prepararDoBot(o: Opcoes & { bot: BotCadastro; nome: string; cred: Credencial; roteador: RoteadorDoBot | null; raiz: string; fluxo?: EntradaTexto; tipo?: 'rascunho' | 'publicado'; todos?: boolean; bots?: Record<string, BotCadastro>; outros?: () => Promise<RoteadorDoBot[]>; roteadorFixo?: boolean }) {
+  const { outros } = o;
+  const p = await api.prepararConversa({ client: cliente(o.bot, o.cred, false, o), bot: o.bot, nome: o.nome, roteador: roteadorParaLer(o), fluxo: o.fluxo, tipo: o.tipo, todos: o.todos, raiz: o.raiz, bots: o.bots, leitura: o.leitura, roteadorFixo: o.roteadorFixo, outrosBots: outros && (async () => (await outros()).map((r) => botParaLer(r, o))) });
   return { ...p, texto: `preparar conversa ${o.nome}\n${api.relatorioPreparo(p, { raiz: o.raiz, comando: false })}` };
 }
 
@@ -409,6 +412,15 @@ export async function prepararDoBot(o: Opcoes & { bot: BotCadastro; nome: string
 export async function conferirPreparoDoBot(o: Opcoes & { bot: BotCadastro; nome: string; cred: Credencial; roteador: RoteadorDoBot | null; raiz: string; bots?: Record<string, BotCadastro>; atualizar?: boolean }) {
   const c = await api.conferirComBot({ client: cliente(o.bot, o.cred, false, o), bot: o.bot, nome: o.nome, roteador: roteadorParaLer(o), raiz: o.raiz, bots: o.bots, atualizar: o.atualizar, leitura: o.leitura });
   return { ...c, texto: `${o.atualizar ? 'atualizar' : 'conferir'} conversa ${o.nome}\n${api.relatorioDaConferenciaComBot(c, { raiz: o.raiz, comando: false })}` };
+}
+
+// O que dizer dos Recursos depois de baixar um fluxo: veio tudo, o que não veio, e de que roteador.
+export function resumoDosRecursosDoFluxo(p: ConversaPreparada): { texto: string; faltam: string[] } {
+  const usados = (p.preparo.usados as string[] | undefined) ?? []; const faltam = p.preparo.ausentes.map((x) => x.nome);
+  if (!usados.length) return { texto: 'O fluxo não usa Recursos.', faltam };
+  const de = p.preparo.roteador?.lido ? `, do bot e de ${p.preparo.roteador.nome}` : '';
+  if (!faltam.length) return { texto: usados.length === 1 ? `O Recurso que ele usa veio junto${de}.` : `Os ${usados.length} Recursos que ele usa vieram junto${de}.`, faltam };
+  return { texto: `${faltam.length === 1 ? 'Não veio 1 Recurso' : `Não vieram ${faltam.length} Recursos`} dos ${usados.length} que ele usa: ${faltam.slice(0, 4).join(', ')}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ''}.`, faltam };
 }
 
 // O roteador do último preparo deste bot, para não perguntar de novo quando o bots.json não diz qual é.
