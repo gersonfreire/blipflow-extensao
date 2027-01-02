@@ -6,7 +6,7 @@
 //   ["retencao", "cadastro"]                                  ou
 //   { "roteador": "…", "data": "AAAA-MM-DD", "servicos": ["retencao", "cadastro"] }
 // Um item também pode ser um objeto com "nome" ou "servico" (o nome do serviço) e, se quiser, "bot": o bot dele, pelo nome
-// no bots.json. É o que deixa preparar e simular a conversa com o destino (destinos.js).
+// no bots.json, e "padrao": true no que atende quem chega ao roteador. É o que deixa preparar e simular a conversa com o destino (destinos.js).
 const fs = require('fs');
 const path = require('path');
 const { semAcento } = require('./menu');
@@ -16,7 +16,7 @@ const ARQUIVO_PADRAO = 'servicos-roteador.json';
 const dinamico = (s) => /\{\{[^}]+\}\}/.test(s);
 const normal = (s) => semAcento(String(s)).toLowerCase().replace(/[\s_-]+/g, '');
 
-// Lê e confere o arquivo; devolve { arquivo, roteador, data, servicos, bots: { serviço: bot } } ou lança um erro que diz o que corrigir.
+// Lê e confere o arquivo; devolve { arquivo, roteador, data, servicos, bots: { serviço: bot }, padrao: serviço ou null } ou lança um erro que diz o que corrigir.
 function lerServicos(arquivo) {
   let dados;
   try { dados = JSON.parse(fs.readFileSync(arquivo, 'utf8').replace(/^\uFEFF/, '')); } catch (e) {
@@ -24,18 +24,19 @@ function lerServicos(arquivo) {
   }
   const lista = Array.isArray(dados) ? dados : dados && typeof dados === 'object' ? dados.servicos : undefined;
   if (!Array.isArray(lista)) throw new Error(`${arquivo}: use uma lista de nomes ou { "servicos": [ … ] }`);
-  const servicos = []; const bots = {};
+  const servicos = []; const bots = {}; let padrao = null;
   lista.forEach((it, i) => {
     const nome = typeof it === 'string' ? it : it && typeof it === 'object' ? (it.nome !== undefined ? it.nome : it.servico) : undefined;
     if (typeof nome !== 'string' || !nome.trim()) throw new Error(`${arquivo}: o item ${i + 1} da lista de serviços não tem nome (use um texto, ou um objeto com "nome")`);
     if (!servicos.includes(nome.trim())) servicos.push(nome.trim());
     const { bot } = typeof it === 'object' ? it : {};
+    if (typeof it === 'object' && it.padrao === true && !padrao) padrao = nome.trim();
     if (bot !== undefined && (typeof bot !== 'string' || !bot.trim())) throw new Error(`${arquivo}: o "bot" do serviço "${nome.trim()}" deve ser o nome de um bot do bots.json`);
     if (bot && !(nome.trim() in bots)) bots[nome.trim()] = bot.trim();
   });
   if (!servicos.length) throw new Error(`${arquivo}: a lista de serviços está vazia`);
   const meta = Array.isArray(dados) ? {} : dados;
-  return { arquivo, roteador: typeof meta.roteador === 'string' ? meta.roteador : null, data: typeof meta.data === 'string' ? meta.data : null, servicos, bots };
+  return { arquivo, roteador: typeof meta.roteador === 'string' ? meta.roteador : null, data: typeof meta.data === 'string' ? meta.data : null, servicos, bots, padrao };
 }
 
 // A lista a usar: o arquivo pedido, ou servicos-roteador.json na pasta base se existir; null se não há lista.

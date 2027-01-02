@@ -1,4 +1,5 @@
 // Ligar o blipflow-simulador e abrir a página dele. O simulador não vem na extensão: ela só chama o que está instalado.
+import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
@@ -17,6 +18,20 @@ export function comoLigar(raiz: string, caminho = ''): { arquivo: string } | { c
   }
   const aoLado = path.join(raiz, '..', 'blipflow-simulador', PROGRAMA);
   return fs.existsSync(aoLado) ? { arquivo: path.resolve(aoLado) } : { comando: 'blipflow-simulador iniciar .' };
+}
+
+// A página já no bot pedido. O nome do bot lá só tem letras minúsculas, números e hífen.
+export const paginaDoBot = (pagina: string, bot: string) => `${pagina}&${new URLSearchParams({ bot })}`;
+
+// Leva um roteador do projeto, com os bots já baixados, para a pasta do simulador. Só lê o projeto. Devolve o que o comando disse.
+export function levarRoteador({ arquivo, simulador, nome, projeto }: { arquivo: string; simulador: string; nome: string; projeto: string }): Promise<{ texto: string; roteador: string }> {
+  return new Promise((ok, falhou) => {
+    execFile('node', [arquivo, 'roteador', 'importar', nome, '--de', projeto, '--pasta', simulador], { windowsHide: true, timeout: 120000, maxBuffer: 4 * 1024 * 1024 }, (erro, saida, erros) => {
+      if (erro) { falhou(new Error(String(erros).replace(/^✗ /, '').trim() || erro.message)); return; }
+      const m = /^Roteador ([a-z0-9-]+),/.exec(String(saida));
+      if (m) ok({ texto: String(saida).trim(), roteador: m[1] }); else falhou(new Error('este blipflow-simulador não sabe importar um roteador: atualize-o'));
+    });
+  });
 }
 
 const lerJson = (arq: string): any => { try { return JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { return null; } };

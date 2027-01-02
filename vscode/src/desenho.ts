@@ -56,10 +56,18 @@ export class PainelDesenho {
     return p;
   }
 
-  private constructor(extensao: vscode.Uri, readonly fluxo: vscode.Uri, private readonly acoes: AcoesDoDesenho) {
-    this.painel = vscode.window.createWebviewPanel('blipflow.desenho', `Desenho: ${path.basename(fluxo.fsPath)}`, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false }, {
-      enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(extensao, 'media')],
-    });
+  // A aba que estava aberta quando a IDE fechou.
+  static async reabrir(extensao: vscode.Uri, painel: vscode.WebviewPanel, fluxo: vscode.Uri, acoes: AcoesDoDesenho): Promise<void> {
+    if (PainelDesenho.de(fluxo)) { painel.dispose(); return; }
+    const p = new PainelDesenho(extensao, fluxo, acoes, painel);
+    await p.pronto;
+    p.atualizar();
+  }
+
+  private constructor(extensao: vscode.Uri, readonly fluxo: vscode.Uri, private readonly acoes: AcoesDoDesenho, reaberto?: vscode.WebviewPanel) {
+    const daPagina = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(extensao, 'media')] };
+    this.painel = reaberto ?? vscode.window.createWebviewPanel('blipflow.desenho', `Desenho: ${path.basename(fluxo.fsPath)}`, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false }, { ...daPagina, retainContextWhenHidden: true });
+    if (reaberto) reaberto.webview.options = daPagina;
     this.painel.iconPath = vscode.Uri.joinPath(extensao, 'media', 'blipflow.svg');
     this.pronto = new Promise((r) => { this.avisarPronto = r; });
     this.painel.webview.onDidReceiveMessage((m) => this.receber(m).catch((e) => vscode.window.showErrorMessage(`Blipflow: ${(e as Error).message}`)));
@@ -107,6 +115,7 @@ export class PainelDesenho {
     if (this.selecionado && !modelo.nos.some((n) => n.id === this.selecionado)) this.selecionado = null;
     this.painel.title = `Desenho: ${path.basename(this.fluxo.fsPath)}${docAberto(this.fluxo)?.isDirty ? ' ●' : ''}`;
     this.painel.webview.postMessage({
+      guardar: { fluxo: this.fluxo.fsPath, respostas: [] },
       tipo: 'conteudo', svg: svgDoDesenho(modelo), info: this.medicao ? `${resumoDaMedicao(this.medicao)}${velha ? ' (de antes da última alteração; salve para medir de novo)' : ''}` : resumoDoDesenho(modelo),
       dica: this.medicao ? api.relatorioCobertura(this.medicao.cobertura) : '', cobertura: !!this.medicao, foco: foco ?? null, selecionado: this.selecionado,
       confiavel: vscode.workspace.isTrusted,

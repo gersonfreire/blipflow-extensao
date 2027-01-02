@@ -2,7 +2,7 @@
   "name": "blipflow",
   "displayName": "Blipflow",
   "description": "Edita os scripts, simula conversas, roda roteiros, compara e desenha fluxos do Builder do Blip dentro do VS Code, com um editor de subbot com pré-visualização; baixa e grava o rascunho de bots DEV e HMG com simulação e confirmação, com as chaves no cofre do sistema; guia o roteiro de teste no bot DEV passo a passo e monta a tabela de resultados.",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "publisher": "gersonfreire",
   "license": "MIT",
   "private": true,
@@ -29,7 +29,10 @@
     "onLanguage:javascript",
     "workspaceContains:**/*.roteiro.json",
     "workspaceContains:bots.json",
-    "workspaceContains:**/biblioteca.json"
+    "workspaceContains:**/biblioteca.json",
+    "onWebviewPanel:blipflow.conversa",
+    "onWebviewPanel:blipflow.desenho",
+    "onWebviewPanel:blipflow.textos"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -73,7 +76,7 @@
     "viewsWelcome": [
       {
         "view": "blipflow.abertos",
-        "contents": "Nada aberto. Pelo roteador vêm de uma vez os fluxos de todos os bots que ele atende; uma pasta mostra os fluxos que já estão no computador.\n[Abrir pelo roteador](command:blipflow.abrirRoteador)\n[Abrir pasta de fluxos](command:blipflow.abrirPastaDeFluxos)\n[Abrir fluxo](command:blipflow.abrirFluxo)\nDá para ter vários abertos e fechar um de cada vez. Fechar não apaga arquivo nenhum."
+        "contents": "Comece pelo roteador: ele é a porta de entrada da conversa e mostra os bots que atende, cada um com o seu fluxo.\n[Abrir pelo roteador](command:blipflow.abrirRoteador)\nSem roteador, abra os fluxos que já estão no computador.\n[Abrir pasta de fluxos](command:blipflow.abrirPastaDeFluxos)\n[Abrir fluxo](command:blipflow.abrirFluxo)\nDá para ter vários abertos e fechar um de cada vez. Fechar não apaga arquivo nenhum."
       },
       {
         "view": "blipflow.arvore",
@@ -283,10 +286,28 @@
         "icon": "$(close)"
       },
       {
+        "command": "blipflow.abertos.conversar",
+        "title": "Conversar com o bot",
+        "category": "Blipflow",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "blipflow.abertos.testar",
+        "title": "Testar",
+        "category": "Blipflow",
+        "icon": "$(beaker)"
+      },
+      {
         "command": "blipflow.abertos.mostrar",
         "title": "Mostrar o fluxo",
         "category": "Blipflow",
         "icon": "$(eye)"
+      },
+      {
+        "command": "blipflow.abertos.levar",
+        "title": "Levar para o simulador",
+        "category": "Blipflow",
+        "icon": "$(browser)"
       },
       {
         "command": "blipflow.abertos.baixar",
@@ -332,12 +353,12 @@
       },
       {
         "command": "blipflow.ligarSimulador",
-        "title": "Ligar o simulador",
+        "title": "Ligar o simulador (bots fictícios)",
         "category": "Blipflow"
       },
       {
         "command": "blipflow.abrirPaginaDoSimulador",
-        "title": "Abrir a página do simulador",
+        "title": "Abrir a página do simulador (bots fictícios)",
         "category": "Blipflow"
       },
       {
@@ -562,24 +583,49 @@
       ],
       "view/item/context": [
         {
-          "command": "blipflow.abertos.baixar",
-          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
+          "command": "blipflow.abertos.conversar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|roteadorConhecido|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
+          "group": "inline@0"
+        },
+        {
+          "command": "blipflow.abertos.conversar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|roteadorConhecido|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
+          "group": "1_aberto@0"
+        },
+        {
+          "command": "blipflow.abertos.testar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|pasta|subpasta|arquivo|fluxo)$/ && isWorkspaceTrusted",
           "group": "inline@1"
         },
         {
-          "command": "blipflow.abertos.fechar",
-          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|semAcesso|botSemAcesso|pasta|subpasta|arquivo|fluxo)$/",
-          "group": "inline@2"
+          "command": "blipflow.abertos.testar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|pasta|subpasta|arquivo|fluxo)$/ && isWorkspaceTrusted",
+          "group": "1_aberto@1"
+        },
+        {
+          "command": "blipflow.abertos.levar",
+          "when": "view == blipflow.abertos && viewItem == aberto.roteador && isWorkspaceTrusted",
+          "group": "2_simulador@1"
         },
         {
           "command": "blipflow.abertos.baixar",
           "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
-          "group": "1_aberto@1"
+          "group": "inline@2"
         },
         {
           "command": "blipflow.abertos.fechar",
-          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|semAcesso|botSemAcesso|pasta|subpasta|arquivo|fluxo)$/",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|roteadorConhecido|bot\\.baixado|bot\\.pendente|semAcesso|botSemAcesso|pasta|subpasta|arquivo|fluxo)$/",
+          "group": "inline@3"
+        },
+        {
+          "command": "blipflow.abertos.baixar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
           "group": "1_aberto@2"
+        },
+        {
+          "command": "blipflow.abertos.fechar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|roteadorConhecido|bot\\.baixado|bot\\.pendente|semAcesso|botSemAcesso|pasta|subpasta|arquivo|fluxo)$/",
+          "group": "1_aberto@3"
         },
         {
           "command": "blipflow.abrirRoteador",
@@ -864,6 +910,18 @@
         },
         {
           "command": "blipflow.mostrarNoDesenho",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.abertos.conversar",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.abertos.testar",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.abertos.levar",
           "when": "false"
         }
       ],

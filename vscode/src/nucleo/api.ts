@@ -44,7 +44,9 @@ export interface DestinoDoFluxo {
   bot: { nome: string; id: string | null; ambiente: Ambiente | null } | null; sugestao: string | null; arquivo: string | null; pasta: string | null;
 }
 // opcoes serve para abrir a conversa com o destino; senha e token vão como "(oculto)".
-export interface ConversaDoDestino { destino: DestinoDoFluxo; contexto: string | null; leva: boolean; suposto: boolean; opcoes: Pick<OpcoesConversa, 'respostas' | 'variaveis' | 'contato'> }
+// volta: como continuar o bot de onde a conversa saiu. Tem os valores como são: só fica na memória.
+export type VoltaAoBot = Record<string, unknown>;
+export interface ConversaDoDestino { destino: DestinoDoFluxo; contexto: string | null; leva: boolean; suposto: boolean; volta: VoltaAoBot | null; opcoes: Pick<OpcoesConversa, 'respostas' | 'variaveis' | 'contato' | 'estado'> }
 // Por que faltou um Recurso na conversa (src/recurso-ausente.js). Só nomes: nenhum valor de Recurso vem aqui.
 export interface RecursoAusente {
   nome: string; causa: 'sem-pasta' | 'grafia' | 'arquivo' | 'parecido' | 'campo' | 'ausente'; sugestao: string | null; arquivo: string | null; campo: string | null;
@@ -63,6 +65,8 @@ export type EventoPasso =
   | { tipo: 'passo'; passo: PassoConversa; variaveis: Record<string, string>; respostasUsadas: number; avisos: string[] }
   | { tipo: 'fim'; fim: FimConversa; resultado: ResultadoConversa };
 export interface OpcoesConversa {
+  // Continua uma conversa parada, ou um bot a que a conversa voltou.
+  estado?: VoltaAoBot;
   respostas?: string[]; variaveis?: Record<string, unknown>; recursos?: FonteDeRecursos; origemRecursos?: OrigemRecursos;
   http?: string | unknown[]; inicio?: string; maxPassos?: number;
   // O arquivo das ações globais, elas mesmas ou false (desligadas); sem o campo, as do envelope do fluxo.
@@ -276,6 +280,8 @@ export interface BlipflowApi {
   trocarTextos(entrada: EntradaFluxo, trocas: TrocaDeTexto[]): TextosTrocados;
   exportarTextos(entrada: EntradaFluxo): { csv: string; linhas: number; ocultos: number; porScript: number };
   lerPlanilhaDeTextos(entrada: EntradaFluxo, dados: string | Uint8Array): PlanilhaLida;
+  ocultarValor(valor: unknown, nome: string | null): { valor: any; ocultos: number };
+  preparadaDoBot(id: string, projeto: { raiz: string; bots?: Record<string, BotCadastro> }): { arquivo: string; faltam: string[] } | null;
   VERSAO_API: number;
   versao: string;
   lerFluxo(entrada: string | EntradaTexto | object): { fluxo: Record<string, any>; globais: unknown; envelope: boolean; crlf: boolean; blocos: number };
@@ -298,7 +304,7 @@ export interface BlipflowApi {
   gravarServicosDoRoteador(o: { raiz: string; bot: BotCadastro; nome: string; servicos: ServicoDoRoteador[]; bots?: Record<string, BotCadastro> }): string;
   textoSemFluxo(o: { nome: string; tipo?: 'rascunho' | 'publicado'; bots?: Record<string, BotCadastro> }): string;
   conferirComBot(o: { client: Cliente; bot: BotCadastro; nome: string; roteador?: { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string } | null; raiz: string; bots?: Record<string, BotCadastro>; atualizar?: boolean; leitura?: Leitura }): Promise<ConferenciaComBot>;
-  conversaDoDestino(entrada: EntradaFluxo, opcoes: OpcoesConversa, projeto: { raiz?: string; bots?: Record<string, BotCadastro> }): Promise<ConversaDoDestino | null>;
+  conversaDoDestino(entrada: EntradaFluxo, opcoes: OpcoesConversa, projeto: { raiz?: string; bots?: Record<string, BotCadastro>; voltas?: Record<string, VoltaAoBot> }): Promise<ConversaDoDestino | null>;
   destinoDoRedirecionamento(entrada: EntradaFluxo, r: Pick<Redirecionamento, 'endereco' | 'modelo'>, projeto: { raiz?: string; bots?: Record<string, BotCadastro> }): DestinoDoFluxo;
   relatorioDaConferenciaComBot(r: ConferenciaComBot, opcoes?: { raiz?: string; comando?: boolean }): string;
   textoDaMudancaNoBot(m: MudancaNoBot): string;

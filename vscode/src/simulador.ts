@@ -2,7 +2,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { api, blocoPedido, comoLigar, ehPastaDoSimulador, paginaNoAr, pastasDoSimulador } from './nucleo';
+import { api, blocoPedido, comoLigar, ehPastaDoSimulador, levarRoteador, paginaDoBot, paginaNoAr, pastasDoSimulador } from './nucleo';
 import { avisarModoRestrito, caminhoDoBloco, ehFluxo, entradaDe, irPara } from './util';
 
 const NOME = 'Blipflow simulador';
@@ -28,7 +28,7 @@ export class Simulador implements vscode.Disposable {
     return null;
   }
 
-  async ligar(): Promise<void> {
+  async ligar(oferecer = true): Promise<void> {
     const raiz = await this.pasta();
     if (!raiz) return;
     if (await paginaNoAr(raiz)) return this.oferecerPagina('O simulador já está ligado.');
@@ -39,7 +39,7 @@ export class Simulador implements vscode.Disposable {
     terminal.show(true);
     if ('comando' in como) terminal.sendText(como.comando);
     for (const fim = Date.now() + ESPERA_MS; Date.now() < fim && terminal.exitStatus === undefined;) {
-      if (await paginaNoAr(raiz)) return this.oferecerPagina('Simulador ligado. Para desligar, feche o terminal dele.');
+      if (await paginaNoAr(raiz)) { if (oferecer) this.oferecerPagina('Simulador ligado. Para desligar, feche o terminal dele.'); return; }
       await new Promise((ok) => setTimeout(ok, 300));
     }
     vscode.window.showWarningMessage(`Blipflow: o simulador não ligou. Veja o motivo no terminal "${NOME}". Se ele não está instalado, ponha a pasta blipflow-simulador ao lado desta ou preencha blipflow.simulador.caminho.`);
@@ -50,16 +50,29 @@ export class Simulador implements vscode.Disposable {
   }
 
   // Numa aba da IDE; se o editor não tem o navegador simples, no navegador do sistema.
-  async abrirPagina(): Promise<void> {
+  async abrirPagina(bot?: string): Promise<void> {
     const raiz = await this.pasta();
     if (!raiz) return;
-    const pagina = await paginaNoAr(raiz);
+    const noAr = await paginaNoAr(raiz); const pagina = noAr && bot ? paginaDoBot(noAr, bot) : noAr;
     if (!pagina) {
       const b = await vscode.window.showWarningMessage('Blipflow: o simulador desta pasta está desligado.', 'Ligar o simulador');
       if (b) await this.ligar();
       return;
     }
     try { await vscode.commands.executeCommand('simpleBrowser.show', pagina); } catch { await vscode.env.openExternal(vscode.Uri.parse(pagina, true)); }
+  }
+
+  // O roteador e os bots já baixados, na página do simulador. Liga o simulador se for preciso.
+  async levar(nome: string, projeto: string, saida: vscode.OutputChannel): Promise<string | undefined> {
+    const raiz = await this.pasta();
+    if (!raiz) return undefined;
+    const como = comoLigar(raiz, vscode.workspace.getConfiguration('blipflow').get<string>('simulador.caminho', '').trim());
+    if (!('arquivo' in como)) { vscode.window.showWarningMessage('Blipflow: para levar o roteador, preencha blipflow.simulador.caminho com a pasta do blipflow-simulador.'); return undefined; }
+    const r = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Blipflow: levando ${nome} para o simulador` }, () => levarRoteador({ arquivo: como.arquivo, simulador: raiz, nome, projeto }));
+    saida.appendLine(`\nLevar ${nome} para o simulador\n  ${r.texto.replace(/\n/g, '\n  ')}`);
+    if (!(await paginaNoAr(raiz))) await this.ligar(false);
+    if (await paginaNoAr(raiz)) await this.abrirPagina(r.roteador);
+    return r.roteador;
   }
 
   // Clicaram em "na IDE" num bloco do depurador. O fluxo aberto que tem o bloco vale antes do rascunho do simulador.

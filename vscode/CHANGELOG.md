@@ -1,5 +1,15 @@
 # Mudanças
 
+## 0.18.0 (02/01/2027)
+
+- **Roteadores em árvore, sozinhos:** a visão **Abertos** já mostra os roteadores do `bots.json`, com os bots de cada um embaixo e o bot em que a conversa começa. Só lista; o fluxo é baixado quando você usar. O que você fecha não volta sozinho.
+- **Conversar** a partir do roteador ou de qualquer bot: a conversa passa de um bot para outro **no mesmo painel**, e volta, com as variáveis e o contato. O bot que falta é baixado na hora.
+- **Conversar ou Depurar:** o painel abre só com as falas, como o cliente vê, e diz o que o bot espera, com botões para responder. **Depurar** mostra os blocos, as ações e as variáveis, com as ações que não rodaram e as observações recolhidas.
+- **Testar** num fluxo ou num roteador: confere o fluxo, os Recursos e as ações globais, começa a conversa e roda os roteiros dele. O resultado fica na árvore.
+- **Recursos que faltam:** vêm do bot e do roteador sozinhos ao conversar; o que não existe em nenhum dos dois aparece com o nome, na árvore e no painel.
+- **Levar para o simulador:** põe o roteador e os bots já baixados na pasta do blipflow-simulador e abre a página nele. Levar de novo atualiza o que veio do projeto.
+- **A sessão continua:** ao reabrir a IDE, voltam os roteadores, as pastas, o fluxo da árvore e os painéis de conversa, desenho e textos, menos os que você fechou. Resposta com cara de senha ou token não é guardada.
+
 ## 0.17.0 (02/01/2027)
 
 - **Abrir pelo roteador** (visão Abertos, menu do bot ou paleta): lê do Blip os serviços do roteador e baixa de uma vez o fluxo de cada bot que ele atende, com os Recursos. Dá também para só listar e baixar cada um com um clique. Só DEV e HMG, e só leitura.

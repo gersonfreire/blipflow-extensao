@@ -191,6 +191,7 @@
 
   window.addEventListener('message', (ev) => {
     const m = ev.data;
+    if (m.guardar) vscode.setState(m.guardar); // a aba volta com a IDE
     if (m.tipo === 'erro') { $('info').textContent = m.texto; $('info').classList.add('erro'); return; }
     if (m.tipo === 'avisos') {
       const r = rascunhos.get(m.id);

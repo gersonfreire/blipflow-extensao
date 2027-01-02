@@ -27,6 +27,7 @@ export class Arvore implements vscode.TreeDataProvider<Item> {
 
   // Quem guarda a lista de fluxos abertos (abertos.ts), ligado na ativação.
   aoMostrar: (uri: vscode.Uri) => void = () => undefined;
+  aoLimpar: () => void = () => undefined;
 
   // Mostra o fluxo de um documento aberto.
   mostrar(doc: vscode.TextDocument): void {
@@ -47,7 +48,7 @@ export class Arvore implements vscode.TreeDataProvider<Item> {
     this.emissor.fire(undefined);
   }
 
-  limpar(): void { this.uri = null; this.modelo = null; this.erro = null; if (this.view) { this.view.description = undefined; this.view.message = undefined; } vscode.commands.executeCommand('setContext', 'blipflow.temFluxo', false); this.emissor.fire(undefined); }
+  limpar(): void { this.aoLimpar(); this.uri = null; this.modelo = null; this.erro = null; if (this.view) { this.view.description = undefined; this.view.message = undefined; } vscode.commands.executeCommand('setContext', 'blipflow.temFluxo', false); this.emissor.fire(undefined); }
 
   blocoPorId(id: string | null): NoBloco | null {
     if (!id || !this.modelo) return null;

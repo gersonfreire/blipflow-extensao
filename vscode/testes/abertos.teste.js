@@ -106,3 +106,34 @@ test('abertos: todo comando da visão existe, e o roteador não oferece comandos
   const doBot = new Set(menus['view/item/context'].filter((m) => casa(m, 'bot.hmg.com')).map((m) => m.command));
   ['pull', 'push', 'prepararConversa', 'doctor'].forEach((c) => assert.ok(doBot.has(`blipflow.${c}`), c));
 });
+
+test('abertos: roteadores reconhecidos pelo bots.json, apontados por outro bot ou pelo nome', () => {
+  const bots = { principal: { id: 'loja1', ambiente: 'hmg', roteador: 'porta' }, porta: { id: 'porta1', ambiente: 'hmg' }, 'roteador-dev': { id: 'x1', ambiente: 'dev' }, outro: { id: 'lojarouterdev', ambiente: 'dev' }, sac: { id: 'sac1', ambiente: 'hmg' } };
+  assert.deepStrictEqual(n.roteadoresReconhecidos(bots).map((x) => x.nome), ['porta', 'roteador-dev', 'outro']);
+});
+
+test('abertos: o fluxo baixado pela visão Bots entra no lugar do bot do roteador aberto', () => {
+  const l = new n.ListaDeAbertos(); const raiz = path.resolve('projeto');
+  l.abrirRoteador({ nome: 'porta', id: 'porta1', raiz, servicos: [{ servico: 'inicio', id: 'loja', titulo: 'Loja', padrao: true }, { servico: 'sac', id: 'loja2', titulo: 'Sac', padrao: false }] });
+  const doSac = path.join(raiz, 'fluxos-baixados', 'loja2_fluxo_rascunho_2027-01-01.json');
+  assert.ok(l.registrar(doSac));
+  assert.deepStrictEqual([l.fluxos, l.roteadores[0].bots.map((b) => b.arquivo)], [[], [null, doSac]]);
+  assert.ok(l.registrar(path.join(raiz, 'outro.json')));
+  assert.strictEqual(l.fluxos.length, 1);
+});
+
+test('testar: diz o que falta, se a conversa começa e como foram os testes do fluxo', async () => {
+  const arquivo = path.join(__dirname, '..', '..', 'examples', 'fluxo-loja.json'); const e = { texto: fs.readFileSync(arquivo, 'utf8'), arquivo };
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-teste-'));
+  try {
+    const t = await n.testarFluxo(e, { raiz, bots: {} });
+    assert.match(t.linhas.join('\n'), /sem erro na estrutura/);
+    assert.match(t.linhas.join('\n'), /nenhuma conversa salva como teste/);
+    const copia = path.join(raiz, 'loja.json'); fs.copyFileSync(arquivo, copia);
+    const roteiro = path.join(raiz, 'loja.roteiro.json');
+    fs.writeFileSync(roteiro, JSON.stringify({ fluxo: 'loja.json', cenarios: [{ nome: 'não existe', respostas: ['oi'], esperado: { mensagens: ['texto que o bot não diz'] } }] }));
+    const r = await n.testarFluxo({ texto: e.texto, arquivo: copia }, { raiz, bots: {}, roteiros: [roteiro] });
+    assert.strictEqual(r.ok, false);
+    assert.ok(r.linhas.some((x) => x.startsWith('✗ não existe')), r.linhas.join('\n'));
+  } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
+});

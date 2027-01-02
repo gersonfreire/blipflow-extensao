@@ -34,7 +34,7 @@ function gravarServicosDoRoteador({ raiz, bot, nome, servicos, bots = {}, agora 
   const nomeDe = (id) => Object.keys(bots).find((n) => bots[n] && bots[n].id === id);
   const arquivo = arquivoDosServicos(raiz, bot.id);
   fs.mkdirSync(path.dirname(arquivo), { recursive: true });
-  const dados = { roteador: nome, data: agora.toISOString().slice(0, 10), servicos: servicos.map((s) => ({ nome: s.servico, id: s.id, ...(nomeDe(s.id) ? { bot: nomeDe(s.id) } : {}) })) };
+  const dados = { roteador: nome, data: agora.toISOString().slice(0, 10), servicos: servicos.map((s) => ({ nome: s.servico, id: s.id, ...(nomeDe(s.id) ? { bot: nomeDe(s.id) } : {}), ...(s.padrao ? { padrao: true } : {}) })) };
   fs.writeFileSync(arquivo, `${JSON.stringify(dados, null, 2)}\n`, 'utf8');
   return arquivo;
 }

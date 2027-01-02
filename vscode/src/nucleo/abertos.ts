@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { pareceFluxo } from './fluxo';
-import { BotCadastro, ServicoDoRoteador } from './api';
+import { api, BotCadastro, ServicoDoRoteador } from './api';
 
 // Um bot pode atender vários serviços. arquivo: o fluxo baixado dele, ou null. fechado: a pessoa o tirou da lista.
 export interface BotDoRoteador { id: string; servicos: string[]; titulo: string; padrao: boolean; arquivo: string | null; fechado: boolean }
@@ -74,6 +74,9 @@ export class ListaDeAbertos {
   // Um fluxo aberto por qualquer caminho: se não está num roteador nem numa pasta da lista, entra nos soltos.
   registrar(arquivo: string): boolean {
     if (this.contem(arquivo)) return false;
+    // O fluxo de um bot de um roteador aberto, baixado pela visão Bots: fica no lugar dele.
+    const dele = this.roteadores.flatMap((r) => (dentro(r.raiz, arquivo) ? r.bots.filter((b) => !b.arquivo && !b.fechado && path.basename(arquivo).startsWith(`${b.id}_fluxo_`)).map(() => r.raiz) : []));
+    if (dele.length) { const id = this.roteadores.flatMap((r) => r.bots).filter((b) => path.basename(arquivo).startsWith(`${b.id}_fluxo_`)).sort((a, b) => b.id.length - a.id.length)[0].id; this.baixado(dele[0], id, arquivo); return true; }
     this.fluxos.push(arquivo);
     return true;
   }
@@ -146,3 +149,9 @@ export function botDoArquivo(arquivo: string, bots: Record<string, BotCadastro>)
 
 // O roteador de outro bot no bots.json, ou um que já foi aberto como roteador: ele não tem fluxo para baixar.
 export const roteadoresDoCadastro = (bots: Record<string, BotCadastro>): Set<string> => new Set(Object.values(bots).map((b) => b.roteador).filter(texto));
+
+// Os bots do bots.json que são roteadores: os apontados por outro bot e os que têm "roteador" ou "router" no nome ou no id.
+export function roteadoresReconhecidos(bots: Record<string, BotCadastro>): { nome: string; bot: BotCadastro }[] {
+  const declarados = roteadoresDoCadastro(bots);
+  return Object.entries(bots).filter(([nome, bot]) => declarados.has(nome) || api.pareceRoteador(nome, bot)).map(([nome, bot]) => ({ nome, bot }));
+}

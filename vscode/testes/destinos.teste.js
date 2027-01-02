@@ -18,9 +18,9 @@ function fluxo() {
 }
 
 test('destino: preparado conversa, sem preparo prepara antes, e nos outros casos diz o que falta', () => {
-  assert.match(n.htmlDoDestino(destino()), /<button data-destino="conversar">Conversar com o destino<\/button> <span class="nota">loja-retencao, numa conversa nova/);
+  assert.match(n.htmlDoDestino(destino()), /<button data-destino="conversar">Continuar com loja-retencao<\/button>/);
   assert.match(n.htmlDoDestino(destino({ papel: 'roteador' })), /o roteador loja-retencao/);
-  assert.match(n.htmlDoDestino(destino({ estado: 'sem-preparo' })), /<button data-destino="preparar">Preparar e conversar com loja-retencao</);
+  assert.match(n.htmlDoDestino(destino({ estado: 'sem-preparo' })), /<button data-destino="preparar">Baixar e continuar com loja-retencao</);
   const sem = (o) => { const h = n.htmlDoDestino(destino({ bot: null, ...o })); assert.ok(!h.includes('<button'), h); return h; };
   assert.match(sem({ estado: 'sem-lista' }), /diga de que bot é o serviço &quot;retencao&quot; no servicos-roteador\.json/);
   assert.match(sem({ estado: 'sem-bot' }), /ponha o &quot;bot&quot; do serviço/);

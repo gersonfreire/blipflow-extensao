@@ -8,6 +8,7 @@
 // fimLinha/fimColuna marcam o fim, exclusivo. Um "caminho" é a lista de chaves e índices até o valor,
 // a partir da raiz do arquivo (no envelope { flow, globalActions } do botão "Baixar fluxo", começa por "flow").
 const fs = require('fs');
+const path = require('path');
 const F = require('./flow');
 const P = require('./posicao');
 const { validarFluxo } = require('./validar');
@@ -291,12 +292,20 @@ const conferirComBot = (opcoes) => PC.conferirComBot(opcoes);
 
 // Uma conversa que terminou num redirecionamento, vista do outro lado. opcoes: as do simularConversa, com as respostas até ali; as
 // fontes, raiz e bots como no fontesDaConversa. Refaz a conversa e devolve { destino: { endereco, papel, estado, bot, arquivo… },
-// contexto, leva, suposto, opcoes: { respostas, variaveis, contato } }, ou null se ela não termina num redirecionamento. As opcoes
+// contexto, leva, suposto, volta, opcoes: { respostas, variaveis, contato, estado } }, ou null se ela não termina num redirecionamento.
+// voltas: { id do bot: volta } das conversas de antes, para continuar um bot de onde ele parou; volta tem valores sem ocultar. As opcoes
 // servem para simularConversa com destino.arquivo; senha e token vão como "(oculto)". Não fala com o Blip.
-async function conversaDoDestino(entrada, opcoes, { raiz, bots } = {}) {
+async function conversaDoDestino(entrada, opcoes, { raiz, bots, voltas } = {}) {
   const { lido, arquivo } = abrirEntrada(entrada);
   const { http, recursos, ...resto } = opcoes || {};
-  return DEST.conversaDoDestino(lido, { ...resto, http: C.carregarHttp(http), recursos: C.carregarRecursos(recursos) }, DEST.projetoDe({ arquivo, raiz, bots, acharPreparada: PC.acharPreparada }));
+  return DEST.conversaDoDestino(lido, { ...resto, http: C.carregarHttp(http), recursos: C.carregarRecursos(recursos) }, { ...DEST.projetoDe({ arquivo, raiz, bots, acharPreparada: PC.acharPreparada }), voltas });
+}
+
+// O que já foi baixado de um bot, na pasta do projeto: { arquivo, faltam: [nomes de Recurso que ninguém tinha] }, ou null. Só nomes.
+function preparadaDoBot(id, { raiz, bots } = {}) {
+  const p = PC.acharPreparada({ bot: id, raiz, bots }); const nome = p && !p.problema && p.fluxo && p.fluxo.arquivo;
+  const arquivo = nome ? path.resolve(p.base, nome) : null;
+  return arquivo && fs.existsSync(arquivo) ? { arquivo, faltam: (p.ausentes || []).map((x) => x.nome) } : null;
 }
 
 // Quem é o destino de um redirecionamento: o "redirecionamento" do resultado da conversa. O mesmo objeto de lista.destinos.
@@ -479,7 +488,7 @@ module.exports = {
   // o nome ou o id dizem que é um roteador? e os serviços dele, com o bot de cada um (só lê do Blip; gravar é na pasta do projeto)
   pareceRoteador: AR.pareceRoteador, lerServicosDoRoteador: SR.lerServicosDoRoteador, gravarServicosDoRoteador: SR.gravarServicosDoRoteador,
   // para onde um redirecionamento leva, e a conversa com o bot de lá (offline)
-  conversaDoDestino, destinoDoRedirecionamento, textoDoDestino: DEST.textoDoEstado,
+  conversaDoDestino, destinoDoRedirecionamento, preparadaDoBot, textoDoDestino: DEST.textoDoEstado,
   // o que não se baixa e a pessoa informa: respostas de API, variáveis de fora, contato, config e secret (offline)
   opcoesDasFontes: PC.opcoesDasFontes, textoDosInformados: PC.textoDosInformados, completarInformados, conferirInformados, chamadas,
   escolherRespostaHttp: INF.escolherResposta, guardarRespostaHttp: INF.guardarResposta, avisosDaRespostaHttp: INF.avisosDaResposta, lerCorpoHttp: INF.lerCorpo,

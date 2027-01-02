@@ -98,7 +98,7 @@ test('htmlDaConversa: escapa o texto do fluxo, opções viram botões e o bloco 
   assert.match(html, /data-bloco="[^"]+">2\. \[INPUT\] Menu principal/);
   const comOpcoes = { ...e, passos: [{ n: 1, id: 'm', titulo: 'Menu', eventos: [{ tipo: 'mensagem', formato: 'application/json', texto: 'Escolha', opcoes: ['Horários', 'Pedido (acompanhar)'] }], aConfirmar: [] }] };
   assert.match(n.htmlDaConversa(comOpcoes), /<button class="opcao" data-resposta="Horários">Horários<\/button><button class="opcao" data-resposta="Pedido">Pedido \(acompanhar\)<\/button>/);
-  assert.match(html, /A conversa espera a sua resposta/);
+  assert.match(html, /Sua vez\./);
   const falso = { ...e, passos: [{ n: 1, id: 'x', titulo: '<script>alert(1)</script>', eventos: [{ tipo: 'mensagem', formato: 'text/plain', texto: '<img src=x>' }], aConfirmar: [] }], fim: null };
   const h = n.htmlDaConversa(falso);
   assert.ok(!h.includes('<script>') && !h.includes('<img'), h);
@@ -222,4 +222,45 @@ test('conversas antes e depois: lado a lado, com o que o roteiro não acusa, e o
   assert.deepStrictEqual(n.roteirosDosDois([roteiro], path.join(EX, 'outro.json'), LOJA), [roteiro]);
   assert.deepStrictEqual(n.roteirosDosDois([roteiro], LOJA, LOJA), [roteiro]);
   assert.deepStrictEqual(n.roteirosDosDois([roteiro], 'x.json', 'y.json'), []);
+});
+
+// Um estado mínimo, com as falas dadas depois da última resposta.
+const falando = (...falas) => ({
+  passos: [{ n: 1, id: 'b', titulo: '[INPUT] Menu', aConfirmar: ['Uma suposição.'], eventos: [{ tipo: 'entrada', resposta: 'oi' },
+    { tipo: 'acao', acao: 'SetVariable', titulo: 'Guardar', resumo: 'x = 1' }, { tipo: 'acao', acao: 'SetVariable', titulo: 'Não rodou', pulada: true, resumo: 'condição falsa' },
+    ...falas.map((f) => (typeof f === 'string' ? { tipo: 'mensagem', texto: f } : { tipo: 'mensagem', ...f }))] }],
+  fim: { motivo: 'aguardando', bloco: '[INPUT] Menu', id: 'b', texto: 'a conversa espera uma resposta em "[INPUT] Menu" e as respostas acabaram' },
+  aConfirmarNoFim: [], variaveis: {}, avisos: [], respostas: ['oi'], respostasMostradas: ['oi'], respostasUsadas: 1, aguardando: true, terminou: true, erro: null, recursosAusentes: null, redirecionamento: null,
+});
+
+test('respostas sugeridas: os botões do bot, o menu escrito como texto, ou nenhuma quando a resposta é livre', () => {
+  const r = (...f) => n.respostasSugeridas(falando(...f)).map((x) => [x.texto, x.rotulo]);
+  assert.deepStrictEqual(r('Você é cliente de qual loja?\n\n*1* - Loja Centro\n*2* - Outra loja'), [['1', '1 - Loja Centro'], ['2', '2 - Outra loja']]);
+  assert.deepStrictEqual(r('1. Sim\n2) Não\n3️⃣ Talvez'), [['1', '1 - Sim'], ['2', '2 - Não'], ['3', '3 - Talvez']]);
+  assert.deepStrictEqual(r({ texto: 'Escolha:', opcoes: ['Horários', 'Pedido (acompanhar)'] }), [['Horários', 'Horários'], ['Pedido', 'Pedido (acompanhar)']]);
+  assert.deepStrictEqual(r('Escolha:\n1 - A\n2 - B', 'Aguardo a sua resposta.'), [['1', '1 - A'], ['2', '2 - B']], 'a última fala com opções');
+  for (const livre of ['Digite o CPF.', 'Atendemos das 8 às 18.\n10 - 12 é o almoço', 'Ligue:\n1 - 3333\n1 - 4444']) assert.deepStrictEqual(r(livre), [], livre);
+  assert.deepStrictEqual(n.respostasSugeridas({ ...falando(), passos: [] }), [{ texto: 'oi', rotulo: 'oi' }], 'a primeira mensagem');
+});
+
+test('modo Conversar: só as falas e o que responder; Depurar mostra ações e recolhe o que não rodou e as observações', () => {
+  const s = falando('Escolha:\n1 - A\n2 - B');
+  const simples = n.htmlDaConversa(s, { depurar: false });
+  for (const x of ['Guardar', 'Não rodou', 'suposição', '[INPUT] Menu', 'respostas acabaram', 'observaç']) assert.ok(!simples.includes(x), x);
+  assert.match(simples, /Sua vez\..*data-resposta="1">1 - A<.*data-resposta="2">2 - B</s);
+  const depurar = n.htmlDaConversa(s, { depurar: true });
+  assert.match(depurar, /Guardar/); assert.match(depurar, /<details class="puladas"><summary>1 ação não rodou.*Não rodou.*<\/details>/s);
+  assert.match(depurar, /<details class="confirmar"><summary>1 observação sobre a simulação<\/summary>.*Uma suposição/s);
+  assert.ok(!depurar.includes('respostas acabaram'));
+  // O que pede uma ação da pessoa aparece nos dois modos.
+  s.passos[0].eventos.push({ tipo: 'acao', acao: 'ExecuteScript', titulo: 'Validar', erro: 'x is not defined', resumo: '' });
+  assert.match(n.htmlDaConversa(s, { depurar: false }), /A ação "Validar" falhou: x is not defined/);
+});
+
+test('conversa: o que se guarda para voltar com a IDE não leva senha nem token', () => {
+  const g = { fluxo: 'C:/p/loja.json', titulo: 'porta → loja', seguir: true, respostas: [['oi', '1'], ['12345']] };
+  assert.deepStrictEqual(n.lerGuardada(JSON.parse(JSON.stringify(n.paraGuardar(g)))), g);
+  const token = `Key ${'a1B2'.repeat(12)}`;
+  assert.deepStrictEqual(n.paraGuardar({ ...g, respostas: [['oi', token, '2'], ['3']] }).respostas, [['oi']]);
+  for (const ruim of [null, {}, { fluxo: '', respostas: [] }, { fluxo: 'a', respostas: 'x' }, { fluxo: 'a', respostas: [[1]] }]) assert.strictEqual(n.lerGuardada(ruim), null);
 });

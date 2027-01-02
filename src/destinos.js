@@ -2,7 +2,7 @@
 // Para onde um fluxo redireciona, e a conversa com o bot de lá. A conversa simulada termina num redirecionamento; aqui se
 // diz se o destino existe, de que bot ele é e se já está preparado, e se monta a conversa nova com ele: a mensagem de
 // contexto do redirecionamento abre a conversa e, com o contexto do roteador ligado nos dois bots, vão as variáveis e o
-// contato. É outra conversa, sem volta.
+// contato. Quem guarda as voltas (conversaDoDestino) continua um bot de onde ele parou, quando a conversa volta a ele.
 //
 // A lista de serviços é a do servicos-roteador.json (servicos.js) da pasta do projeto, escrita à mão, onde cada serviço pode
 // dizer o bot dele, pelo nome no bots.json: { "nome": "retencao", "bot": "loja-retencao-hmg" }. Sem ela, vale a que foi
@@ -15,6 +15,7 @@ const C = require('./conversa');
 const I = require('./informados');
 const DEF = require('./definicoes');
 const SR = require('./servicos-do-roteador');
+const S = require('./segredos');
 
 const dinamico = (s) => /\{\{/.test(s);
 const tira = (s) => String(s == null ? '' : s).trim();
@@ -49,7 +50,14 @@ function classificar(endereco, modelo, projeto) {
     const pronto = !!f && fs.existsSync(f);
     return { ...r, estado: pronto ? 'preparado' : 'sem-preparo', bot: { nome, id: b.id, ambiente: b.ambiente || null }, arquivo: pronto ? f : null, pasta: pronto ? p.pasta : null };
   };
-  if (/objRoteador/i.test(m) || (e && e === I.DESTINO)) { r.papel = 'roteador'; return roteador ? com(roteador) : r; }
+  // Com o valor da conversa, {{objRoteador@destination}} é o nome de um serviço ou o endereço do próprio roteador. Sem ele, só se
+  // sabe que é pelo roteador. Uma conversa que chega ao roteador vai para o bot padrão, quando a lista diz qual é.
+  const doRoteador = !!roteador && e.replace(/@msging\.net$/i, '') === cadastros[roteador].id;
+  if (doRoteador || e === I.DESTINO || (/objRoteador/i.test(m) && (!e || dinamico(e)))) {
+    r.papel = 'roteador';
+    const padrao = lista && lista.padrao && lista.bots[lista.padrao];
+    return padrao ? com(padrao) : roteador ? com(roteador) : r;
+  }
   if (!e || dinamico(e)) return r;
   // Um endereço que é o próprio bot, pelo id.
   const id = e.replace(/@msging\.net$/i, ''); const direto = Object.keys(cadastros).find((n) => cadastros[n] && cadastros[n].id === id);
@@ -104,18 +112,25 @@ function contextoEntre(projeto, destino) {
 }
 
 // Refaz a conversa e, se ela termina num redirecionamento, diz o que vai para o destino. opcoes: as do simularConversa.
-// Devolve { destino (classificar), contexto (texto ou null), leva (true: as variáveis e o contato vão junto), suposto, opcoes:
-// { respostas, variaveis, contato } } ou null. O que parece senha ou token vai como "(oculto)", como no disco:
+// Devolve { destino (classificar), contexto (texto ou null), leva (true: as variáveis e o contato vão junto), suposto, volta, opcoes:
+// { respostas, variaveis, contato, estado } } ou null. volta: como continuar este bot depois, com valores sem ocultar: só para a memória.
+// projeto.voltas: { id do bot: volta }, dos bots por onde a conversa já passou; o destino que está nela continua de onde parou. O que parece senha ou token vai como "(oculto)", como no disco:
 // o outro bot recebe o valor com outro nome, e ele poderia aparecer lá.
 async function conversaDoDestino(lido, opcoes, projeto) {
-  const r = await C.simularConversa(lido, { ...opcoes, comDadosDoContato: true });
+  const r = await C.simularConversa(lido, { ...opcoes, comDadosDoContato: true, guardarEstado: true });
   if (r.fim.motivo !== 'redirect' || !r.redirecionamento) return null;
   const { endereco, modelo, contexto } = r.redirecionamento;
   const destino = classificar(endereco, modelo, projeto); const { contexto: leva, suposto } = contextoEntre(projeto, destino);
-  return {
+  const dados = { ...r.dadosDoContato }; const volta = contexto && destino.bot && (projeto.voltas || {})[destino.bot.id];
+  // O que saiu oculto daqui continua com o valor que o bot já tinha.
+  const juntar = (novos, antigos = {}) => Object.fromEntries(Object.entries(novos).map(([k, v]) => [k, v === S.OCULTO && k in antigos ? antigos[k] : v]));
+  const estado = volta ? { ...volta, ...(leva ? { variaveis: juntar(r.variaveis, volta.variaveis), contato: juntar(r.contato, volta.contato), dadosDoContato: juntar(dados, volta.dadosDoContato) } : {}) } : null;
+  const saida = {
     destino, contexto, leva, suposto,
-    opcoes: { respostas: contexto ? [contexto] : [], ...(leva ? { variaveis: r.variaveis, contato: { ...r.dadosDoContato, extras: { ...r.contato } } } : {}) },
+    opcoes: { respostas: contexto ? [contexto] : [], ...(leva ? { variaveis: r.variaveis, contato: { ...dados, extras: { ...r.contato } } } : {}), ...(estado ? { estado } : {}) },
   };
+  // Fora do JSON e dos relatórios: tem os valores como são.
+  return Object.defineProperty(saida, 'volta', { value: r.volta || null, enumerable: false });
 }
 
 // O fim do relatório da linha de comando, quando a conversa foi para um bot conhecido: como falar com ele. r: já sem segredo.

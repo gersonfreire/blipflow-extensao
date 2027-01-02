@@ -23,3 +23,4 @@ export * from './subbot';
 export * from './roteiroDev';
 export * from './biblioteca';
 export * from './abertos';
+export * from './teste';

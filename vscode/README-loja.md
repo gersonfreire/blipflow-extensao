@@ -17,8 +17,8 @@ Requer VS Code 1.90 ou mais recente, ou um editor compatível, no Windows, Linux
 - **Scripts como arquivos `.js`**, com autocompletar para o Executar script (ES5) e o Executar script 2.0, e para as variáveis `{{...}}` do fluxo.
 - **Segredo escrito direto no fluxo** (senha, token ou chave) apontado sem mostrar o valor.
 - **Achados no painel Problemas**: saídas para blocos que não existem, scripts vazios, variáveis e Recursos que ninguém define, código que o Blip recusa (como `.match()`, com correção rápida).
-- **Conversa simulada**, passo a passo, com respostas, variáveis e avisos. Chamadas HTTP não saem da sua máquina.
-- **Roteiros de teste** (`*.roteiro.json`) no Test Explorer, um teste por cenário. A conversa simulada vira um cenário com **Salvar cenário…**.
+- **Conversa simulada**: o modo **Conversar** mostra só as falas, e o **Depurar**, cada bloco, com ações e variáveis. Chamadas HTTP não saem da sua máquina.
+- **Roteiros de teste** (`*.roteiro.json`) no Test Explorer, um teste por cenário. A conversa simulada vira um cenário com **Salvar como teste…**.
 - **Comparar conversas:** os mesmos cenários no fluxo de antes e no de depois da mudança, lado a lado, com o que muda para quem conversa com o bot.
 - **Desenho do fluxo** com as posições do Builder, zoom, busca, os blocos com problema marcados e o que os roteiros ainda não testam.
 - **Textos do bot numa tabela**: todas as mensagens, menus e botões, para revisar e mudar ali mesmo, com aviso do limite do WhatsApp e de variável perdida. Para o cliente revisar, os textos vão e voltam numa planilha.
@@ -33,8 +33,8 @@ Requer VS Code 1.90 ou mais recente, ou um editor compatível, no Windows, Linux
 
 A visão **Bots** lista os bots do `bots.json` da pasta, com o ambiente de cada um (`dev`, `hmg` ou `prd`). Dá para criar o arquivo pela extensão ou importar os bots de um `.env`.
 
-- **Abrir pelo roteador:** baixa de uma vez o fluxo de cada bot que um roteador atende. A visão **Abertos** mostra vários roteadores, pastas e fluxos, e cada um se fecha sozinho, sem apagar arquivo.
-- **Preparar conversa:** baixa do bot e do roteador só o que o fluxo usa, com senhas e tokens ocultos, e mostra o que falta antes da primeira mensagem simulada. As respostas de API, as variáveis e o contato se preenchem no painel, com valores fictícios, e dá para simular a falha de uma API. Quando a conversa vai para outro bot, **Conversar com o destino** segue com ele numa conversa nova.
+- **Roteadores em árvore:** a visão **Abertos** mostra cada roteador do `bots.json` com os bots que ele atende. **Conversar** começa no roteador ou em qualquer bot, baixa o que faltar e segue de um bot para outro no mesmo painel. **Testar** confere o fluxo, os Recursos e os roteiros. Cada item se fecha sozinho, sem apagar arquivo, e a lista volta quando você reabre a IDE.
+- **Preparar conversa:** baixa do bot e do roteador só o que o fluxo usa, com senhas e tokens ocultos, e mostra o que falta antes da primeira mensagem simulada. As respostas de API, as variáveis e o contato se preenchem no painel, com valores fictícios, e dá para simular a falha de uma API. Quando a conversa vai para outro bot, ela segue com ele no mesmo painel.
 - **Ler:** baixar o rascunho ou o publicado, com os Recursos que o fluxo usa, fazer backup completo, baixar os Recursos e conferir a conexão.
 - **Procurar em todos os bots** um Recurso, uma variável, uma URL ou qualquer texto, no fluxo e nas ações globais.
 - **Comparar dois bots** (DEV × HMG × PRD): o que falta ou difere no fluxo, nas ações globais e nos nomes dos Recursos.
@@ -45,7 +45,7 @@ Nada é publicado no bot: você confere no Builder e publica por lá. Bots marca
 
 ## Com o simulador
 
-Bots de um Blip local de ensaio, o blipflow-simulador, aparecem como **SIMULADO**, e a chave deles não sai da máquina. **Criar bot no simulador** cria um bot novo ali, com a chave já guardada no cofre.
+Bots de um Blip local de ensaio, o blipflow-simulador, aparecem como **SIMULADO**, e a chave deles não sai da máquina. **Criar bot no simulador** cria um bot novo ali, com a chave já guardada no cofre. **Levar para o simulador**, na visão Abertos, põe lá um roteador com os bots já baixados.
 
 ## Chaves e dados
 

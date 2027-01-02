@@ -226,6 +226,11 @@ test('painel de conversa: anda até a pergunta, responde, passo a passo e pontos
   assert.deepStrictEqual(s.passos.map((x) => x.titulo), ['Início', '[INPUT] Menu principal']);
   assert.ok(s.passos[1].aConfirmar.some((x) => /maiúsculas/.test(x)));
   await tirarPrint('conversa');
+  // Depurar e Conversar trocam só o que se vê; a conversa fica onde está.
+  assert.strictEqual(p.depurar, false);
+  s = await p.receber({ tipo: 'modo', depurar: true });
+  assert.ok(p.depurar && s.passos.length === 2);
+  await tirarPrint('conversa-depurar');
   s = await p.receber({ tipo: 'enviar', texto: '1', passoAPasso: true });
   assert.deepStrictEqual(s.passos.map((x) => x.titulo), ['Início', '[INPUT] Menu principal', 'Horários']);
   s = await p.receber({ tipo: 'passo' });
@@ -235,11 +240,22 @@ test('painel de conversa: anda até a pergunta, responde, passo a passo e pontos
   assert.strictEqual(s.variaveis.opcaoMenu, 'horarios');
   s = await p.receber({ tipo: 'desfazer' });
   assert.deepStrictEqual(s.respostas, ['oi']);
+  s = await p.receber({ tipo: 'repetir' });
+  assert.deepStrictEqual([s.passos.length, s.respostas], [1, ['oi']], 'do primeiro bloco, com a mesma resposta');
+  s = await p.receber({ tipo: 'modo', depurar: false });
+  assert.ok(s.aguardando && s.passos.length === 2, 'voltar a Conversar anda até a pergunta');
+  s = await p.receber({ tipo: 'nova' });
+  assert.deepStrictEqual([s.respostas, s.passos.map((x) => x.titulo)], [[], ['Início']]);
+  s = await p.receber({ tipo: 'enviar', texto: 'oi' });
   // Clicar no bloco leva ao título dele no JSON.
   await p.receber({ tipo: 'bloco', id: s.passos[1].id });
   const ed = await esperar('o fluxo no editor', () => (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri.fsPath === uri.fsPath ? vscode.window.activeTextEditor : null));
   assert.strictEqual(ed.document.getText(ed.selection), '"$title": "[INPUT] Menu principal"');
-  p.painel.dispose();
+  // A aba que volta com a IDE refaz a conversa com as mesmas respostas.
+  const deVolta = await ext.reabrirConversa(vscode.window.createWebviewPanel('blipflow.conversa', 'Conversa', vscode.ViewColumn.Beside), { fluxo: uri.fsPath, respostas: [['oi']] });
+  assert.strictEqual(ext.conversa(), deVolta);
+  assert.deepStrictEqual([deVolta.ultimo.respostas, deVolta.ultimo.passos.map((x) => x.titulo)], [['oi'], ['Início', '[INPUT] Menu principal']]);
+  deVolta.painel.dispose();
 });
 
 test('roteiros no Test Explorer: um teste por cenário; falha mostra o que não passou', async () => {
@@ -742,6 +758,9 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
     assert.strictEqual(saiu.fim.motivo, 'redirect', JSON.stringify(saiu.fim));
     const chegou = await deSaida.receber({ tipo: 'destino' });
     assert.deepStrictEqual(chegou && chegou.respostas, ['vim de lá'], c.relatorios.at(-1));
+    assert.strictEqual(ext.conversa(), deSaida, 'no mesmo painel');
+    await deSaida.receber({ tipo: 'desfazer' });
+    assert.deepStrictEqual([deSaida.trechos.length, deSaida.sessao.respostas], [0, []], 'desfazer volta ao bot de antes');
     ext.conversa().painel.dispose();
     fs.writeFileSync(doBot, JSON.stringify(comVariavel, null, 2));
     fs.rmSync(path.join(preparado, '..'), { recursive: true, maxRetries: 10, retryDelay: 100 }); // o Windows pode segurar a pasta por instantes
@@ -904,6 +923,16 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
     assert.ok(ab.lista.vazia && !ext.arvore.uri, 'fechar todos limpa a árvore');
     const filho = (service, id, isDefault) => ({ service, identity: `${id}@msging.net`, longName: `Bot ${service}`, shortName: service, isDefault });
     sim.dados.set('/configuration/caller', { items: [{ name: 'Application', value: JSON.stringify({ settings: { children: [filho('sac', 'lojaexemploprd'), filho('inicio', 'lojaexemplodev', true), filho('outro', 'botdesconhecido')] } }) }] });
+    // Um roteador do bots.json abre sozinho, só com a lista de bots: nada é baixado. O que a pessoa fechou não volta.
+    const semRoteador = fs.readFileSync(botsJson, 'utf8'); const comRoteador = JSON.parse(semRoteador); comRoteador.bots['loja-dev'].roteador = 'loja-hmg';
+    fs.writeFileSync(botsJson, JSON.stringify(comRoteador));
+    const aberto = await esperar('o roteador aberto sozinho', () => ab.lista.roteadores.find((x) => x.nome === 'loja-hmg'));
+    assert.deepStrictEqual(aberto.bots.map((x) => x.id), ['lojaexemplodev', 'lojaexemploprd', 'botdesconhecido']);
+    await vscode.commands.executeCommand('blipflow.abertos.fechar', (await filhos())[0]);
+    await ab.abrirConhecidos();
+    assert.deepStrictEqual(await filhos(), [], 'fechado, não volta sozinho');
+    fs.writeFileSync(botsJson, semRoteador);
+    await esperar('o bots.json de antes', () => !c.lerBots().bots['loja-dev'].roteador);
     await vscode.commands.executeCommand('blipflow.abrirRoteador', 'loja-hmg', { baixar: 'todos' });
     const [rot] = await filhos();
     assert.strictEqual(rot.tipo, 'roteador');
@@ -914,6 +943,16 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
     assert.strictEqual(await contexto('loja-hmg'), 'bot.hmg.com.roteador');
     await vscode.commands.executeCommand('blipflow.abertos.focus');
     await tirarPrint('abertos');
+    // Conversar pelo roteador começa no bot padrão dele. A conversa pode esperar um clique, se algo do preparo falta.
+    const peloRoteador = await vscode.commands.executeCommand('blipflow.abertos.conversar', rot);
+    assert.strictEqual(peloRoteador.fluxo.fsPath, vscode.Uri.file(baixado).fsPath);
+    assert.strictEqual(peloRoteador.painel.title, 'Conversa: loja-hmg → loja-dev');
+    peloRoteador.painel.dispose();
+    // Testar o roteador testa cada fluxo baixado, e o resultado fica ao lado dele até o arquivo mudar.
+    const testes = await vscode.commands.executeCommand('blipflow.abertos.testar', rot);
+    assert.deepStrictEqual(Object.keys(testes), [baixado]);
+    assert.ok(testes[baixado].linhas.some((x) => /estrutura|erro\(s\) no fluxo/.test(x)), testes[baixado].linhas.join());
+    assert.ok(ab.getTreeItem((await filhos(rot))[0]).description.includes(testes[baixado].resumo));
     // Ao mesmo tempo, uma pasta de fluxos e um fluxo solto; fechar um deixa os outros, e nenhum arquivo some.
     const pasta = path.join(TRABALHO, 'pasta-de-fluxos'); const naPasta = path.join(pasta, 'um.json'); const solto = path.join(TRABALHO, 'solto.json');
     fs.mkdirSync(pasta, { recursive: true }); for (const arq of [naPasta, solto]) fs.copyFileSync(path.join(EX, 'fluxo-loja.json'), arq);

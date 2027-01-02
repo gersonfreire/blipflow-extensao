@@ -8,8 +8,9 @@
 // pré-visualização do fluxo gerado (editorSubbot.ts). Roteiro do bot DEV (roteiroDev.ts): o
 // docs/teste-no-dev.md passo a passo, com os comandos num terminal e a tabela de resultados preenchida.
 import * as vscode from 'vscode';
+import * as fs from 'fs';
 import * as path from 'path';
-import { api, pareceFluxo, configDoCenario, semSelecaoDoExplorer, arquivoInformado } from './nucleo';
+import { api, pareceFluxo, configDoCenario, semSelecaoDoExplorer, arquivoInformado, lerGuardada, ConversaGuardada } from './nucleo';
 import { Arvore, Item, caminhoDoItem } from './arvore';
 import { Espelhos } from './scripts';
 import { Diagnosticos } from './diagnosticos';
@@ -36,10 +37,13 @@ import { Abertos, NoAberto } from './abertos';
 import { AvisoDeFormatar } from './formatar';
 import { RenomearVariavel, OpcoesRenomear } from './renomear';
 
+const FLUXO_DA_ARVORE = 'blipflow.fluxoDaArvore';
+
 export interface ApiDaExtensao {
   arvore: Arvore; espelhos: Espelhos; diagnosticos: Diagnosticos; variaveis: Variaveis; versaoBlipflow: string;
   roteiros: Roteiros; salvarCenario: SalvarCenario; comandos: Comandos; conversa: () => PainelConversa | null; conexao: Conexao;
   abrirConversa: (fluxo: vscode.Uri, opcoes?: Parameters<typeof PainelConversa.abrir>[3]) => Promise<PainelConversa>;
+  reabrirConversa: (painel: vscode.WebviewPanel, estado: unknown) => Promise<PainelConversa>;
   abrirDiff: (antes: vscode.Uri, depois: vscode.Uri) => Promise<PainelDiff>;
   gerarComparacaoMd: typeof gerarComparacaoMd;
   abrirDesenho: (fluxo: vscode.Uri, foco?: string) => Promise<PainelDesenho>;
@@ -115,6 +119,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   };
   const conexao = new Conexao(ctx, saida, mostrarFluxo, () => arvore.uri);
   PainelConversa.bots = () => conexao.lerBots().bots;
+  PainelConversa.memoria = ctx.globalState;
   PainelConversa.aoBaixarRecursos = (bot) => conexao.recursosPull(bot);
   PainelConversa.aoPreparar = async (fluxo, o) => !!(await conexao.prepararConversa(o.bot, { fluxo, todos: o.todos }));
   const viewBots = vscode.window.createTreeView('blipflow.bots', { treeDataProvider: conexao });
@@ -129,6 +134,13 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   const abertos = new Abertos(ctx, conexao, {
     mostrarFluxo,
     emUso: () => arvore.uri,
+    // A conversa abre sozinha, sem o JSON; a árvore passa a mostrar o fluxo dela.
+    conversar: async (uri, titulo) => {
+      if (!exigirConfianca('A conversa')) return undefined;
+      await conexao.trazerOQueFalta(uri);
+      arvore.mostrar(await vscode.workspace.openTextDocument(uri));
+      return abrirConversa(uri, { titulo, recarregar: true, seguir: true });
+    },
     fechar: async (saiu) => {
       const mantidos = new Set<string>();
       for (const aba of abas()) {
@@ -144,8 +156,13 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
       }
       return [...mantidos];
     },
-  });
-  arvore.aoMostrar = (uri) => abertos.registrar(uri);
+    levarAoSimulador: (nome, projeto) => simulador.levar(nome, projeto, saida),
+  }, saida);
+  // O fluxo da visão Fluxo volta com a IDE, até a pessoa fechar.
+  const lembrarFluxo = (uri: vscode.Uri | null) => { ctx.workspaceState.update(FLUXO_DA_ARVORE, uri?.scheme === 'file' ? uri.fsPath : undefined); };
+  arvore.aoMostrar = (uri) => { abertos.registrar(uri); lembrarFluxo(uri); };
+  arvore.aoLimpar = () => lembrarFluxo(null);
+  PainelConversa.aoTrocarDeBot = async (uri) => { arvore.mostrar(await vscode.workspace.openTextDocument(uri)); };
   const viewAbertos = vscode.window.createTreeView('blipflow.abertos', { treeDataProvider: abertos, showCollapseAll: true });
   const comAberto = (f: (no: NoAberto) => Promise<unknown>) => (no?: NoAberto) => (no ? f.call(abertos, no).catch(falha) : undefined);
   const comBot = (f: (alvo?: ItemBot | string, o?: any) => Promise<unknown>) => (alvo?: ItemBot | string, o?: any) => f.call(conexao, alvo, o).catch(falha);
@@ -237,7 +254,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
       const fluxo = fluxoAtual(uri) ?? await escolherFluxo('Conversar com este fluxo');
       if (!fluxo) return;
       if (fluxo.scheme !== 'file') { vscode.window.showWarningMessage('Blipflow: o fluxo precisa estar num arquivo do disco.'); return; }
-      try { return await abrirConversa(fluxo); } catch (e) { falha(e); }
+      try { await conexao.trazerOQueFalta(fluxo); return await abrirConversa(fluxo, { seguir: true }); } catch (e) { falha(e); }
     }),
     vscode.commands.registerCommand('blipflow.cenarioNaConversa', async (item?: vscode.TestItem) => {
       if (!item || !exigirConfianca('A conversa')) return;
@@ -343,7 +360,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     viewBots, vigiaBots,
     vigiaBots.onDidChange(() => conexao.atualizar()), vigiaBots.onDidCreate(() => conexao.atualizar()), vigiaBots.onDidDelete(() => conexao.atualizar()),
     ctx.secrets.onDidChange(() => conexao.atualizar()),
-    viewAbertos, conexao.onDidChangeTreeData(() => abertos.atualizar()),
+    viewAbertos, conexao.onDidChangeTreeData(() => { abertos.atualizar(); abertos.abrirConhecidos().catch(() => undefined); }),
     vscode.commands.registerCommand('blipflow.abrirRoteador', (alvo?: ItemBot | string, o?: Parameters<Abertos['abrirRoteador']>[1]) => abertos.abrirRoteador(alvo, o).catch(falha)),
     vscode.commands.registerCommand('blipflow.abrirPastaDeFluxos', (pasta?: vscode.Uri) => abertos.abrirPasta(pasta instanceof vscode.Uri ? pasta : undefined).catch(falha)),
     vscode.commands.registerCommand('blipflow.fecharFluxo', () => {
@@ -351,6 +368,9 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
       arvore.limpar(); // um fluxo que nunca foi salvo não está na lista
     }),
     vscode.commands.registerCommand('blipflow.abertos.mostrar', comAberto(abertos.mostrar)),
+    vscode.commands.registerCommand('blipflow.abertos.conversar', (no?: NoAberto) => abertos.conversar(no).catch(falha)),
+    vscode.commands.registerCommand('blipflow.abertos.testar', comAberto(abertos.testar)),
+    vscode.commands.registerCommand('blipflow.abertos.levar', comAberto(abertos.levar)),
     vscode.commands.registerCommand('blipflow.abertos.baixar', comAberto(abertos.baixarDeNovo)),
     vscode.commands.registerCommand('blipflow.abertos.fechar', comAberto(abertos.fechar)),
     vscode.commands.registerCommand('blipflow.abertos.fecharTodos', () => abertos.fecharTodos().catch(falha)),
@@ -428,7 +448,25 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   vscode.workspace.textDocuments.forEach((d) => diagnosticos.conferir(d));
   seguirEditor(vscode.window.activeTextEditor);
   roteiros.descobrir().catch(() => undefined);
-  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, salvarCenario, abrirDiff, conexao, abertos, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
+
+  // O que estava aberto volta com a IDE: o fluxo da árvore, os roteadores e as abas da conversa, do desenho e dos textos.
+  const reabrir = (tipo: string, f: (painel: vscode.WebviewPanel, g: ConversaGuardada) => Promise<unknown>) => vscode.window.registerWebviewPanelSerializer(tipo, {
+    async deserializeWebviewPanel(painel: vscode.WebviewPanel, estado: unknown) {
+      const g = lerGuardada(estado);
+      if (!g || !vscode.workspace.isTrusted || !fs.existsSync(g.fluxo)) { painel.dispose(); return; }
+      try { await f(painel, g); } catch (e) { painel.dispose(); falha(e); }
+    },
+  });
+  ctx.subscriptions.push(
+    reabrir('blipflow.conversa', (painel, g) => PainelConversa.reabrir(ctx.extensionUri, saida, painel, g)),
+    reabrir('blipflow.desenho', (painel, g) => PainelDesenho.reabrir(ctx.extensionUri, painel, vscode.Uri.file(g.fluxo), acoesDoDesenho)),
+    reabrir('blipflow.textos', (painel, g) => PainelTextos.reabrir(ctx.extensionUri, painel, vscode.Uri.file(g.fluxo), { revelarNaArvore: acoesDoDesenho.revelarNaArvore, desenhar: abrirDesenho })),
+  );
+  const deAntes = ctx.workspaceState.get<string>(FLUXO_DA_ARVORE);
+  if (!arvore.uri && deAntes && fs.existsSync(deAntes)) vscode.workspace.openTextDocument(vscode.Uri.file(deAntes)).then((d) => { if (!arvore.uri && ehFluxo(d)) arvore.mostrar(d); }, () => undefined);
+  abertos.abrirConhecidos().catch(() => undefined);
+
+  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, reabrirConversa: (painel, estado) => PainelConversa.reabrir(ctx.extensionUri, saida, painel, lerGuardada(estado)!), salvarCenario, abrirDiff, conexao, abertos, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
     abrirRoteiroDev, roteiroDev: () => PainelRoteiro.aberto, usarInteracaoDoRoteiro: (i) => PainelRoteiro.usarInteracao(ctx, i) };
 }
 

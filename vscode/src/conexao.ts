@@ -16,8 +16,9 @@ import {
   pedidoDoNome, simularRecursos, gravarRecursos, resumoDosRecursos, Ambiente, BotDoEnv, botsDoEnv, botsJsonDoEnv,
   mudancasDoCadastro, textoDaMudanca, comoOutroBot, variaveisRepetidas,
   criarBotNoSimulador, conferirNomeDeBotNovo,
-  servicosDoBot, aosPoucos, roteadoresDoCadastro, ServicoDoRoteador, RoteadorAberto,
+  servicosDoBot, aosPoucos, roteadoresDoCadastro, roteadoresReconhecidos, ServicoDoRoteador, RoteadorAberto,
   ehAcoesGlobais, simularPushGlobais, gravarPushGlobais, resumoDoPushGlobais, partesComPush, ParteDoPush,
+  ListaDeFaltas, botParaPreparar, botDoArquivo,
 } from './nucleo';
 import { ehFluxo, docAberto, entradaDe, avisarModoRestrito, avisarSemPasta } from './util';
 
@@ -779,6 +780,28 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
     return { estado: (await this.credencial(bot)) ? 'pronto' : 'sem-chave', nome };
   }
 
+  // Antes de conversar: se o fluxo usa Recurso ou ação global que ainda não veio, baixa do bot dele e do roteador, sem perguntar.
+  // Uma vez por versão do arquivo: o que nem o bot nem o roteador têm não se resolve baixando de novo. Não mexe no fluxo.
+  private readonly jaTrouxe = new Set<string>();
+  async trazerOQueFalta(fluxo: vscode.Uri): Promise<void> {
+    if (fluxo.scheme !== 'file' || !vscode.workspace.isTrusted) return;
+    const { bots } = this.lerBots(); const raiz = vscode.workspace.getWorkspaceFolder(fluxo)?.uri.fsPath ?? path.dirname(fluxo.fsPath);
+    let lista: ListaDeFaltas; try { lista = api.conferirConversa(entradaDe(fluxo), { raiz, bots, automatico: true }); } catch { return; }
+    const falta = lista.itens.filter((i) => i.resolver === 'baixar' || i.resolver === 'baixar-todos'); const nome = botParaPreparar(lista) ?? botDoArquivo(fluxo.fsPath, bots) ?? undefined; const bot = nome ? bots[nome] : undefined;
+    if (!falta.length || !nome || !bot || !podeGravar(bot) || !(await this.credencial(bot))) return;
+    const vez = `${fluxo.fsPath}|${falta.map((i) => i.nome ?? i.tipo).join()}`;
+    if (this.jaTrouxe.has(vez)) return;
+    this.jaTrouxe.add(vez);
+    await this.prepararConversa(nome, { fluxo, semPerguntar: true, todos: falta.some((i) => i.resolver === 'baixar-todos') || undefined });
+  }
+
+  // Os roteadores DEV e HMG com chave no cofre, pelo bots.json. Não lê nada do Blip.
+  async roteadoresConhecidos(): Promise<{ nome: string; id: string; ambiente: string }[]> {
+    const l: { nome: string; id: string; ambiente: string }[] = [];
+    for (const { nome, bot } of roteadoresReconhecidos(this.lerBots().bots)) if (podeGravar(bot) && (await this.credencial(bot))) l.push({ nome, id: bot.id, ambiente: this.amb(bot) });
+    return l;
+  }
+
   // Os bots DEV e HMG com chave, com os que são roteadores (pelo bots.json) ou parecem ser (pelo nome) primeiro.
   private async escolherRoteador(): Promise<ItemBot | undefined> {
     const { bots } = this.lerBots(); const declarados = roteadoresDoCadastro(bots);
@@ -793,20 +816,22 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
   }
 
   // Lê do Blip os serviços de um roteador e o bot de cada um. Só lê; PRD é recusado.
-  async lerRoteador(alvo?: Alvo, o: { pasta?: string } = {}): Promise<{ nome: string; id: string; raiz: string; servicos: ServicoDoRoteador[] } | undefined> {
+  // quieto: aberto pela extensão, e não pela pessoa; não pergunta, e uma falha só vai para o painel Saída.
+  async lerRoteador(alvo?: Alvo, o: { pasta?: string; quieto?: boolean } = {}): Promise<{ nome: string; id: string; raiz: string; servicos: ServicoDoRoteador[] } | undefined> {
     if (!this.confiavel()) return undefined;
     const b = alvo ? await this.bot(alvo, 'Roteador') : await this.escolherRoteador();
     if (!b) return undefined;
     if (!podeGravar(b.bot)) { vscode.window.showErrorMessage(`Blipflow: ${b.nome} é PRD, e abrir um roteador de produção não é permitido.`); return undefined; }
-    const cred = await this.exigirCredencial(b);
+    const cred = o.quieto ? await this.credencial(b.bot) : await this.exigirCredencial(b);
     if (!cred) return undefined;
-    const raiz = o.pasta ?? await this.pastaParaGuardar('Onde guardar os fluxos do roteador');
+    const raiz = o.pasta ?? (o.quieto ? this.pastaAberta() : await this.pastaParaGuardar('Onde guardar os fluxos do roteador'));
     if (!raiz) return undefined;
     try {
-      const { servicos } = await this.comProgresso(`lendo os serviços de ${b.nome}`, () => servicosDoBot({ bot: b.bot, nome: b.nome, cred, raiz, bots: this.lerBots().bots }));
+      const ler = () => servicosDoBot({ bot: b.bot, nome: b.nome, cred, raiz, bots: this.lerBots().bots });
+      const { servicos } = await (o.quieto ? ler() : this.comProgresso(`lendo os serviços de ${b.nome}`, ler));
       this.relatar(`abrir pelo roteador ${b.nome}\n${servicos.map((s) => `  ${s.servico}: ${s.titulo || s.id} (${s.id})${s.padrao ? ', padrão' : ''}`).join('\n')}`);
       return { nome: b.nome, id: b.bot.id, raiz, servicos };
-    } catch (e) { this.falha(`abrir pelo roteador ${b.nome}`, e); return undefined; }
+    } catch (e) { if (o.quieto) this.relatar(`abrir pelo roteador ${b.nome}\n  ✗ ${(e as Error)?.message ?? e}`); else this.falha(`abrir pelo roteador ${b.nome}`, e); return undefined; }
   }
 
   // Baixa o rascunho de cada bot, com os Recursos do bot e do roteador. Três por vez; dá para cancelar. Um que falha

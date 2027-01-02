@@ -62,10 +62,18 @@ export class PainelTextos {
     return p;
   }
 
-  private constructor(extensao: vscode.Uri, readonly fluxo: vscode.Uri, private readonly acoes: AcoesDosTextos) {
-    this.painel = vscode.window.createWebviewPanel('blipflow.textos', `Textos: ${path.basename(fluxo.fsPath)}`, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false }, {
-      enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(extensao, 'media')],
-    });
+  // A aba que estava aberta quando a IDE fechou.
+  static async reabrir(extensao: vscode.Uri, painel: vscode.WebviewPanel, fluxo: vscode.Uri, acoes: AcoesDosTextos): Promise<void> {
+    if (PainelTextos.de(fluxo)) { painel.dispose(); return; }
+    const p = new PainelTextos(extensao, fluxo, acoes, painel);
+    await p.pronto;
+    p.atualizar();
+  }
+
+  private constructor(extensao: vscode.Uri, readonly fluxo: vscode.Uri, private readonly acoes: AcoesDosTextos, reaberto?: vscode.WebviewPanel) {
+    const daPagina = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(extensao, 'media')] };
+    this.painel = reaberto ?? vscode.window.createWebviewPanel('blipflow.textos', `Textos: ${path.basename(fluxo.fsPath)}`, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false }, { ...daPagina, retainContextWhenHidden: true });
+    if (reaberto) reaberto.webview.options = daPagina;
     this.painel.iconPath = vscode.Uri.joinPath(extensao, 'media', 'blipflow.svg');
     this.pronto = new Promise((r) => { this.avisarPronto = r; });
     this.painel.webview.onDidReceiveMessage((m) => this.receber(m).catch((e) => vscode.window.showErrorMessage(`Blipflow: ${(e as Error).message}`)));
@@ -95,7 +103,7 @@ export class PainelTextos {
     }
     const sujo = !!docAberto(this.fluxo)?.isDirty;
     this.painel.title = `Textos: ${path.basename(this.fluxo.fsPath)}${sujo ? ' ●' : ''}`;
-    this.painel.webview.postMessage({ tipo: 'conteudo', itens: this.itens, info: `${resumoDosTextos(this.itens)}${sujo ? ' · alterações por salvar' : ''}`, desfazer: this.trocas.length > 0 });
+    this.painel.webview.postMessage({ tipo: 'conteudo', guardar: { fluxo: this.fluxo.fsPath, respostas: [] }, itens: this.itens, info: `${resumoDosTextos(this.itens)}${sujo ? ' · alterações por salvar' : ''}`, desfazer: this.trocas.length > 0 });
     if (this.arquivo) this.mostrarPlanilha();
   }
 

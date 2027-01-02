@@ -29,11 +29,11 @@ export function resumoDoPreparo(l: ListaDeFaltas): string {
   return `Falta: ${partes.join(' e ')}${de}${mudou}`;
 }
 
-export interface OpcoesDoQuadro { raiz?: string; esperando?: boolean; roteiro?: boolean; semGlobais?: boolean; rascunho?: string | null }
+export interface OpcoesDoQuadro { raiz?: string; esperando?: boolean; roteiro?: boolean; semGlobais?: boolean; rascunho?: string | null; recolhido?: boolean }
 
 // esperando: a conversa ainda não começou, porque algo a faz parar. roteiro: veio de um cenário, que diz o que usa.
 // rascunho: o aviso de que o rascunho mudou no Builder depois do preparo (avisoDoRascunho).
-export function htmlDoPreparo(l: ListaDeFaltas, { raiz, esperando = false, roteiro = false, semGlobais = false, rascunho = null }: OpcoesDoQuadro = {}): string {
+export function htmlDoPreparo(l: ListaDeFaltas, { raiz, esperando = false, roteiro = false, semGlobais = false, rascunho = null, recolhido = false }: OpcoesDoQuadro = {}): string {
   const naoFazer = (i: ItemQueFalta) => i.marca === 'nao-faz';
   const falta = l.itens.filter((i) => !naoFazer(i)); const naoFaz = l.itens.filter(naoFazer);
   const linhas = (x: ItemQueFalta[]) => x.map((i) => htmlDoItem(i, l.itens.indexOf(i))).join('');
@@ -44,7 +44,7 @@ export function htmlDoPreparo(l: ListaDeFaltas, { raiz, esperando = false, rotei
     botoes.push(`<button${baixar ? '' : ' class="sec"'} data-preparar="" title="Baixa do bot, e do roteador dele, só o que este fluxo usa. Só leitura.">${l.preparada ? 'Preparar de novo' : 'Preparar conversa'}</button>`);
     if (falta.some((i) => i.resolver === 'baixar-todos')) botoes.push('<button class="sec" data-preparar="todos">Baixar todos os Recursos</button>');
     // Os destinos dos redirecionamentos que ainda não dá para simular; o nome de cada um está na lista.
-    const destinos = new Set(l.destinos.filter((d) => d.estado === 'sem-preparo').map((d) => d.bot!.nome));
+    const destinos = new Set(l.destinos.filter((d) => d.estado === 'sem-preparo' && d.papel === 'servico').map((d) => d.bot!.nome));
     if (l.preparada && destinos.size) botoes.push(`<button class="sec" data-preparar-destinos="1" title="Baixa de cada bot o fluxo e o que ele usa. Só leitura: ${esc([...destinos].join(', '))}">Preparar ${destinos.size === 1 ? 'o destino' : `os ${destinos.size} destinos`}</button>`);
     if (l.preparada) {
       // O que é da pessoa (o fluxo dela) não se atualiza: só o que foi baixado.
@@ -66,7 +66,11 @@ export function htmlDoPreparo(l: ListaDeFaltas, { raiz, esperando = false, rotei
   if (l.globais.acoes || semGlobais) {
     globais = `<div class="globais"><label><input type="checkbox" data-globais="1"${semGlobais ? '' : ' checked'}> usar as ações globais</label> <span class="nota">${esc(api.textoDasGlobais(l.globais, { raiz }) ?? '')}</span>${semGlobais ? '' : `<div class="nota">Atenção: ${esc(api.AVISO_GLOBAIS)}.</div>`}</div>`;
   }
-  return `<div class="preparo${l.param ? ' problema' : ''}">${rascunho && !roteiro ? `<div class="rascunho">⟳ ${esc(rascunho)}</div>` : ''}${lista}${seus.length ? `<div class="nota seus">Seus arquivos: ${seus.join(' e ')}</div>` : ''}${globais}${botoes.length ? `<div class="botoes">${botoes.join('')}</div>` : ''}</div>`;
+  const quadro = `<div class="preparo${l.param ? ' problema' : ''}">${rascunho && !roteiro ? `<div class="rascunho">⟳ ${esc(rascunho)}</div>` : ''}${lista}${seus.length ? `<div class="nota seus">Seus arquivos: ${seus.join(' e ')}</div>` : ''}${globais}${botoes.length ? `<div class="botoes">${botoes.join('')}</div>` : ''}</div>`;
+  // Só o que impede a conversa, falta ou ficou velho aparece sem a pessoa pedir.
+  const faltam = [...new Set(l.itens.filter((i) => i.tipo === 'recurso' && i.nome).map((i) => i.nome!))];
+  const aviso = faltam.length ? `<div class="faltam">Atenção: ${plural(faltam.length, 'Recurso que este bot usa não veio', 'Recursos que este bot usa não vieram')} (${esc(faltam.slice(0, 5).join(', '))}${faltam.length > 5 ? '…' : ''}). O texto que depende dele${faltam.length > 1 ? 's' : ''} pode sair vazio.</div>` : '';
+  return recolhido && !l.param && !esperando && !rascunho ? `${aviso}<details class="dados"><summary>Dados usados nesta conversa</summary>${quadro}</details>` : quadro;
 }
 
 // O bot de onde preparar, quando o fluxo ou o preparo anterior dizem qual é. null: a pessoa escolhe.

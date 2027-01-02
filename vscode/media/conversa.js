@@ -5,7 +5,8 @@
   const enviar = (tipo, extra) => vscode.postMessage({ tipo, ...(extra || {}) });
   const campo = $('resposta');
   let preparo = '';
-  const responder = (texto) => { if (texto === undefined || texto === null) return; enviar('enviar', { texto: String(texto), passoAPasso: $('passoAPasso').checked }); campo.value = ''; };
+  let depurar = false;
+  const responder = (texto) => { if (texto === undefined || texto === null) return; enviar('enviar', { texto: String(texto), passoAPasso: depurar }); campo.value = ''; };
   $('proximo').addEventListener('click', () => enviar('passo'));
   $('pergunta').addEventListener('click', () => enviar('pergunta'));
   $('reiniciar').addEventListener('click', () => enviar('reiniciar'));
@@ -13,13 +14,20 @@
   $('recursos').addEventListener('click', () => enviar('recursos'));
   $('relatorio').addEventListener('click', () => enviar('relatorio'));
   $('cenario').addEventListener('click', () => enviar('cenario'));
-  $('acoes').addEventListener('change', () => enviar('acoes', { mostrar: $('acoes').checked }));
+  $('modoConversar').addEventListener('click', () => enviar('modo', { depurar: false }));
+  $('modoDepurar').addEventListener('click', () => enviar('modo', { depurar: true }));
+  $('repetir').addEventListener('click', () => enviar('repetir'));
+  $('nova').addEventListener('click', () => enviar('nova'));
+  // O menu Mais fecha depois de uma escolha ou de um clique fora dele.
+  document.addEventListener('click', (e) => { const mais = document.querySelector('.mais'); if (mais.open && !e.target.closest('.mais > summary')) mais.open = false; });
   $('enviar').addEventListener('click', () => responder(campo.value));
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); responder(campo.value); } });
   document.addEventListener('click', (e) => {
     const alvo = e.target.closest('[data-resposta], [data-bloco], [data-usar], [data-baixar], [data-escolher], [data-preparar], [data-assim-mesmo], [data-preencher], [data-abrir], [data-abrir-resposta], [data-falhar], [data-conferir-bot], [data-atualizar], [data-preparar-destinos], [data-destino]');
     if (!alvo) return;
     e.preventDefault();
+    // Os bots por onde a conversa já passou só mostram o que houve; os blocos deles ainda abrem no fluxo.
+    if (alvo.closest('.trecho') && alvo.dataset.bloco === undefined) return;
     if (alvo.dataset.resposta !== undefined) responder(alvo.dataset.resposta);
     else if (alvo.dataset.usar !== undefined) enviar('usarPasta', { indice: Number(alvo.dataset.usar) });
     else if (alvo.dataset.baixar !== undefined) enviar('baixarRecursos', { bot: alvo.dataset.baixar });
@@ -38,7 +46,7 @@
       f.hidden = !f.hidden;
       if (!f.hidden) f.elements.corpo.focus();
     }
-    else enviar('bloco', { id: alvo.dataset.bloco });
+    else { const t = alvo.closest('[data-trecho]'); enviar('bloco', { id: alvo.dataset.bloco, ...(t ? { trecho: Number(t.dataset.trecho) } : {}) }); }
   });
   document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.globais !== undefined) enviar('globais', { mostrar: e.target.checked }); });
   document.addEventListener('submit', (e) => {
@@ -57,6 +65,12 @@
       if (antes && agora && antes.open) agora.open = true;
       preparo = m.preparo;
     }
+    if (m.guardar) vscode.setState(m.guardar); // a conversa volta com a IDE
+    depurar = !!m.depurar;
+    $('modoConversar').setAttribute('aria-pressed', String(!depurar));
+    $('modoDepurar').setAttribute('aria-pressed', String(depurar));
+    $('passos').hidden = !depurar;
+    $('grade').classList.toggle('so-conversa', !depurar);
     $('conversa').innerHTML = m.conversa;
     $('lado').innerHTML = m.lado;
     $('info').textContent = m.info;

@@ -248,14 +248,39 @@ const multilinha = (s: string) => esc(s).replace(/\n/g, '<br>');
 const curto = (s: string, max = 160) => (s.length > max ? s.slice(0, max) + '…' : s);
 
 const FINS: Record<string, string> = {
-  aguardando: 'A conversa espera a sua resposta.',
   'erro-script': 'Parou: um script falhou.',
   'bloco-inexistente': 'Parou: a saída leva a um bloco que não existe.',
   fallback: 'Parou: nenhuma saída levou a outro bloco.',
   laco: 'Parou: o fluxo parece andar em círculo.',
   'max-passos': 'Parou: limite de blocos atingido.',
-  redirect: 'A conversa foi redirecionada para outro bot.',
+  redirect: 'A conversa foi passada para outro bot.',
 };
+
+// O que dá para responder agora: os botões da última fala do bot ou, num menu escrito como texto, as linhas numeradas.
+// Lista vazia: a resposta é livre.
+export interface RespostaSugerida { texto: string; rotulo: string }
+const SEM_DETALHE = / \(.*\)$/;
+const LINHA_NUMERADA = /^[\s*_~]*(\d{1,2})(?:\uFE0F?\u20E3[\s*_~]*|[\s*_~]*[-–—.):][\s*_~]*)(\S.*?)[\s*_~]*$/u;
+export function respostasSugeridas(s: EstadoConversa): RespostaSugerida[] {
+  const eventos = s.passos.flatMap((p) => p.eventos);
+  const ultima = eventos.map((e) => e.tipo).lastIndexOf('entrada');
+  const falas = eventos.slice(ultima + 1).flatMap((e) => (e.tipo === 'mensagem' ? [e] : []));
+  if (ultima < 0 && !falas.length) return [{ texto: 'oi', rotulo: 'oi' }];
+  for (const f of falas.reverse()) {
+    if (f.opcoes?.length) return f.opcoes.map((o) => ({ texto: o.replace(SEM_DETALHE, ''), rotulo: o }));
+    const linhas = f.texto.split('\n').flatMap((l) => { const m = LINHA_NUMERADA.exec(l); return m ? [{ texto: m[1], rotulo: `${m[1]} - ${m[2]}` }] : []; });
+    // Uma lista que repete números, ou uma linha só, não é um menu.
+    if (linhas.length > 1 && new Set(linhas.map((x) => x.texto)).size === linhas.length) return linhas;
+  }
+  return [];
+}
+
+function htmlDaVez(s: EstadoConversa): string {
+  const l = respostasSugeridas(s);
+  const inicio = !s.passos.some((p) => p.eventos.some((e) => e.tipo === 'entrada' || e.tipo === 'mensagem'));
+  const frase = inicio ? 'Mande a primeira mensagem, como o cliente faria.' : l.length ? 'Escolha uma opção ou escreva a resposta no campo abaixo.' : 'O bot espera uma resposta livre: escreva no campo abaixo o que o cliente responderia.';
+  return `<div class="sua-vez"><b>Sua vez.</b> ${frase}${l.length ? `<div class="opcoes">${l.map((r) => `<button class="opcao" data-resposta="${esc(r.texto)}">${esc(r.rotulo)}</button>`).join('')}</div>` : ''}</div>`;
+}
 
 // Os botões de uma requisição HTTP e o formulário da resposta. onde: "passo.evento", para o painel achar a requisição.
 export type RespostaAtual = (r: RequisicaoHttp) => ItemHttp | null;
@@ -291,7 +316,7 @@ export function htmlDosAusentes(x: RecursosAusentes, raiz?: string, podePreparar
   l.push(`<ul>${x.faltam.map((f) => `<li><code>${esc(f.nome)}</code>: ${esc(api.textoDoRecursoAusente(f))}.</li>`).join('')}</ul>`);
   // O nome ou o arquivo está errado: outra pasta não resolve.
   const soCorrigir = x.faltam.every((f) => f.causa === 'grafia' || f.causa === 'arquivo' || f.causa === 'campo');
-  if (soCorrigir) l.push('<p class="nota">Corrija o nome no fluxo ou o arquivo na pasta e clique em <b>Reiniciar</b>.</p>');
+  if (soCorrigir) l.push('<p class="nota">Corrija o nome no fluxo ou o arquivo na pasta e clique em <b>Mais → Repetir com as mesmas respostas</b>.</p>');
   else {
     l.push(...x.outras.map((o, i) => `<div><button data-usar="${i}">Usar ${esc(caminho(o.pasta))}</button> <span class="nota">${esc(api.textoDaPastaComRecursos(o, x))}</span></div>`));
     const preparar = podePreparar && !x.outras.length;
@@ -306,8 +331,8 @@ export function htmlDosAusentes(x: RecursosAusentes, raiz?: string, podePreparar
 // O que fazer quando a conversa foi para outro bot: falar com ele, prepará-lo antes, ou por que não dá.
 export function htmlDoDestino(d: DestinoDoFluxo): string {
   const quem = d.bot ? `${d.papel === 'roteador' ? 'o roteador ' : ''}${d.bot.nome}` : '';
-  if (d.estado === 'preparado') return `<div class="destino"><button data-destino="conversar">Conversar com o destino</button> <span class="nota">${esc(quem)}, numa conversa nova, sem volta a esta</span></div>`;
-  if (d.estado === 'sem-preparo') return `<div class="destino"><button data-destino="preparar">Preparar e conversar com ${esc(quem)}</button> <span class="nota">baixa desse bot o fluxo e o que ele usa; só lê</span></div>`;
+  if (d.estado === 'preparado') return `<div class="destino"><button data-destino="conversar">Continuar com ${esc(quem)}</button> <span class="nota">a conversa segue aqui mesmo, nesse bot</span></div>`;
+  if (d.estado === 'sem-preparo') return `<div class="destino"><button data-destino="preparar">Baixar e continuar com ${esc(quem)}</button> <span class="nota">baixa o fluxo desse bot e o que ele usa; só lê</span></div>`;
   const porque: Partial<Record<DestinoDoFluxo['estado'], string>> = {
     'sem-lista': `Para conversar com o destino, diga de que bot é o serviço "${d.endereco}" no servicos-roteador.json, na pasta do projeto.`,
     'sem-bot': `Para conversar com o destino, ponha o "bot" do serviço "${d.endereco}" no servicos-roteador.json.`,
@@ -317,25 +342,73 @@ export function htmlDoDestino(d: DestinoDoFluxo): string {
   return porque[d.estado] ? `<div class="destino nota">${esc(porque[d.estado])}</div>` : '';
 }
 
-// O conteúdo do painel para um estado da conversa. raiz: a pasta do projeto, para encurtar os caminhos.
-export function htmlDaConversa(s: EstadoConversa, { mostrarAcoes = true, raiz, podePreparar, respostaAtual, destino }: { mostrarAcoes?: boolean; raiz?: string; podePreparar?: boolean; respostaAtual?: RespostaAtual; destino?: DestinoDoFluxo | null } = {}): string {
+// Uma ação que a pessoa precisa ver mesmo no modo Conversar: a que falhou e a API que ficou sem resposta.
+const pedeAtencao = (e: EventoDoPasso): boolean => e.tipo === 'acao' && !e.pulada && (!!e.erro || (!!e.requisicao && !e.falhaSimulada && (e.respostaHttp === null || e.respostaHttp === undefined)));
+type EventoDoPasso = PassoConversa['eventos'][number];
+
+function htmlDaAtencao(e: Extract<EventoDoPasso, { tipo: 'acao' }>, onde: string, atual?: RespostaAtual): string {
+  if (e.erro) return `<div class="atencao erro">A ação "${esc(e.titulo)}" falhou: ${esc(e.erro)}</div>`;
+  return `<div class="atencao">O bot chamou uma API em "${esc(e.titulo)}", e não há resposta de teste para ela.${htmlDaRequisicao(e, onde, atual)}</div>`;
+}
+
+export interface OpcoesDoHtml { depurar?: boolean; raiz?: string; podePreparar?: boolean; respostaAtual?: RespostaAtual; destino?: DestinoDoFluxo | null; passouPara?: string }
+// O conteúdo do painel para um estado da conversa. depurar: cada bloco com as ações, a saída e as observações do
+// simulador; sem ele, só a conversa. raiz: a pasta do projeto, para encurtar os caminhos. passouPara: o bot que continuou a conversa.
+export function htmlDaConversa(s: EstadoConversa, { depurar = true, raiz, podePreparar, respostaAtual, destino, passouPara }: OpcoesDoHtml = {}): string {
   const partes: string[] = [];
+  const observacoes = (l: string[]) => (l.length && depurar ? `<details class="confirmar"><summary>${l.length === 1 ? '1 observação' : `${l.length} observações`} sobre a simulação</summary><ul>${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
   if (s.erro) partes.push(`<div class="fim problema">${esc(s.erro)}</div>`);
-  if (!s.passos.length && !s.erro && !s.fim) partes.push('<div class="vazio">Clique em <b>Próximo passo</b> ou em <b>Até a próxima pergunta</b> para comecar.</div>');
+  if (!s.passos.length && !s.erro && !s.fim) partes.push('<div class="vazio">A conversa ainda não começou.</div>');
   s.passos.forEach((p, i) => {
-    partes.push(`<section class="passo${mostrarAcoes ? '' : ' sem-acoes'}"><h3><a href="#" class="bloco" data-bloco="${esc(p.id)}">${p.n}. ${esc(p.titulo)}</a></h3>`);
-    partes.push(...p.eventos.map((e, j) => htmlEvento(e, `${i}.${j}`, respostaAtual)));
-    if (p.aConfirmar.length) partes.push(`<ul class="confirmar">${p.aConfirmar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
-    partes.push('</section>');
+    const eventos = p.eventos.map((e, j) => ({ e, onde: `${i}.${j}` }));
+    const titulo = `<a href="#" class="bloco" title="Mostrar este bloco no fluxo" data-bloco="${esc(p.id)}">${p.n}. ${esc(p.titulo)}</a>`;
+    if (!depurar) {
+      const vistos = eventos.filter(({ e }) => e.tipo === 'mensagem' || e.tipo === 'entrada' || pedeAtencao(e));
+      if (vistos.length) partes.push(`<section class="fala">${vistos.map(({ e, onde }) => (e.tipo === 'acao' ? htmlDaAtencao(e, onde, respostaAtual) : htmlEvento(e.tipo === 'entrada' ? { ...e, variavel: null } : e, onde, respostaAtual))).join('')}</section>`);
+      return;
+    }
+    partes.push(`<section class="passo${i === s.passos.length - 1 ? ' atual' : ''}"><h3>${titulo}</h3>`);
+    partes.push(...eventos.filter(({ e }) => !(e.tipo === 'acao' && e.pulada)).map(({ e, onde }) => htmlEvento(e, onde, respostaAtual)));
+    const puladas = eventos.filter(({ e }) => e.tipo === 'acao' && e.pulada);
+    if (puladas.length) partes.push(`<details class="puladas"><summary>${puladas.length === 1 ? '1 ação não rodou' : `${puladas.length} ações não rodaram`}: a condição delas não valia</summary>${puladas.map(({ e, onde }) => htmlEvento(e, onde, respostaAtual)).join('')}</details>`);
+    partes.push(observacoes(p.aConfirmar), '</section>');
   });
-  if (s.fim) {
-    const problema = !['aguardando', 'redirect'].includes(s.fim.motivo);
-    partes.push(`<div class="fim${problema ? ' problema' : ''}"><b>${esc(FINS[s.fim.motivo] || s.fim.motivo)}</b> ${esc(s.fim.texto)}.</div>`);
-    if (destino && s.fim.motivo === 'redirect') partes.push(htmlDoDestino(destino));
-    if (s.recursosAusentes) partes.push(htmlDosAusentes(s.recursosAusentes, raiz, podePreparar));
-    if (s.aConfirmarNoFim.length) partes.push(`<ul class="confirmar">${s.aConfirmarNoFim.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
+  if (passouPara !== undefined) partes.push(`<div class="passou">A conversa passou para <b>${esc(passouPara)}</b></div>`);
+  else if (s.fim?.motivo === 'aguardando') partes.push(htmlDaVez(s));
+  else if (s.fim) {
+    const passou = s.fim.motivo === 'redirect';
+    partes.push(`<div class="fim${passou ? '' : ' problema'}"><b>${esc(FINS[s.fim.motivo] || s.fim.motivo)}</b>${passou && !depurar ? '' : ` ${esc(s.fim.texto)}.`}</div>`);
+    if (destino && passou) partes.push(htmlDoDestino(destino));
   }
-  return partes.join('\n');
+  if (s.fim && s.recursosAusentes) partes.push(htmlDosAusentes(s.recursosAusentes, raiz, podePreparar));
+  partes.push(observacoes(s.aConfirmarNoFim));
+  return partes.filter(Boolean).join('\n');
+}
+
+// A conversa inteira, quando passou por mais de um bot: cada trecho com o nome do bot, e o atual por último.
+export interface TrechoMostrado { bot: string; para: string; estado: EstadoConversa }
+export function htmlDosTrechos(antes: TrechoMostrado[], bot: string, atual: string, opcoes: Pick<OpcoesDoHtml, 'depurar' | 'raiz'> = {}): string {
+  if (!antes.length) return atual;
+  const nome = (x: string) => `<h2 class="bot">${esc(x)}</h2>`;
+  return [...antes.map((t, i) => `<div class="trecho" data-trecho="${i}">${nome(t.bot)}${htmlDaConversa(t.estado, { ...opcoes, passouPara: t.para })}</div>`), nome(bot), atual].join('\n');
+}
+
+// O que refaz a conversa depois de reabrir a IDE: o primeiro fluxo e as respostas dadas a cada bot, na ordem.
+// Uma resposta que parece senha ou token não é guardada: a conversa volta até ali.
+export interface ConversaGuardada { fluxo: string; titulo?: string; seguir?: boolean; respostas: string[][] }
+export function paraGuardar(c: ConversaGuardada): ConversaGuardada {
+  const respostas: string[][] = [];
+  for (const doBot of c.respostas) {
+    const i = doBot.findIndex((r) => api.ocultarValor(r, null).valor !== r);
+    respostas.push(i < 0 ? doBot : doBot.slice(0, i));
+    if (i >= 0) break;
+  }
+  return { ...c, respostas };
+}
+export function lerGuardada(v: unknown): ConversaGuardada | null {
+  const c = v as Partial<ConversaGuardada> | null | undefined;
+  if (!c || typeof c.fluxo !== 'string' || !c.fluxo || !Array.isArray(c.respostas) || !c.respostas.every((l) => Array.isArray(l) && l.every((r) => typeof r === 'string'))) return null;
+  return { fluxo: c.fluxo, respostas: c.respostas, seguir: c.seguir === true, ...(typeof c.titulo === 'string' ? { titulo: c.titulo } : {}) };
 }
 
 export function htmlDoLado(s: EstadoConversa): string {

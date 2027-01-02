@@ -23,7 +23,24 @@ code { font-family: var(--vscode-editor-font-family); }
 .msg .opcoes { margin-top: 6px; }
 .msg .opcoes button { background: transparent; color: var(--vscode-textLink-foreground); border: 1px solid var(--vscode-textLink-foreground); }
 .acao, .saida { font-family: var(--vscode-editor-font-family); font-size: .9em; opacity: .85; margin: 2px 0; word-break: break-word; }
-.sem-acoes .acao { display: none; }
+.acao { margin-left: 2px; }
+.passo.atual { border-left-color: var(--vscode-focusBorder); }
+details.puladas, details.confirmar { margin: 4px 0; padding: 0; font-size: .9em; opacity: .8; color: inherit; }
+details.confirmar ul { margin: 4px 0; padding-left: 18px; }
+.atencao { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--vscode-editorWarning-foreground); }
+.atencao.erro { border-left-color: var(--vscode-errorForeground); }
+.sua-vez { margin: 12px 0; padding: 8px 10px; border-left: 3px solid var(--vscode-focusBorder); background: var(--vscode-editorWidget-background); }
+.sua-vez .opcoes { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.grade.so-conversa { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.so-conversa .lado { display: none; }
+.barra .modos { display: inline-flex; margin-right: 8px; }
+.barra .modos button[aria-pressed=false] { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+.barra .mais { position: relative; }
+.barra .mais > summary { cursor: pointer; padding: 3px 8px; }
+.barra .mais > div { position: absolute; right: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px; min-width: 240px; z-index: 2; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); }
+.barra .mais > div button { text-align: left; }
+.barra [hidden], .passos-da-depuracao[hidden] { display: none; }
+details.dados { margin: 8px 0; opacity: .8; }
 .acao .tipo { opacity: .7; }
 .acao.erro, .erro { color: var(--vscode-errorForeground); }
 .acao.pulada { opacity: .55; }
@@ -232,3 +249,6 @@ button.grava { background: var(--vscode-inputValidation-warningBackground, #b589
 .da-planilha mark { background: var(--vscode-diffEditor-insertedTextBackground); color: inherit; }
 .da-planilha td:nth-child(3) mark { background: var(--vscode-diffEditor-removedTextBackground); }
 .da-planilha .conflito { margin-top: 6px; padding-left: 8px; border-left: 3px solid var(--vscode-editorWarning-foreground); font-size: .92em; }
+h2.bot { font-size: 1em; margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--vscode-panel-border); }
+.passou { margin: 12px 0; opacity: .85; }
+.trecho button, .trecho form { display: none; }
