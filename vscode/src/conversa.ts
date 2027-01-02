@@ -58,6 +58,7 @@ export class PainelConversa {
   private pronto: Promise<void>;
   private avisarPronto: () => void = () => undefined;
 
+  static fechar(saiu: (arquivo: string) => boolean): void { const p = PainelConversa.atual; if (p && saiu(p.fluxo.fsPath)) p.painel.dispose(); }
   static get aberto(): PainelConversa | null { return PainelConversa.atual; }
 
   // Abre (ou reaproveita) o painel para um fluxo. Com "respostas", começa com elas (um cenário de roteiro).

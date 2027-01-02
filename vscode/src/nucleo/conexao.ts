@@ -4,7 +4,7 @@
 // escolhe os arquivos, pergunta e confirma; estas funções recebem tudo por parâmetro.
 import * as fs from 'fs';
 import * as path from 'path';
-import { ConversaPreparada, api, Ambiente, BotCadastro, Cliente, ConferenciaPush, EntradaTexto, ItemDoctor, Leitura, ParteDoPush, PlanoGlobais, PlanoRecursos, ResultadoDesfazer, ResultadoGlobais, ResultadoDiff, ResultadoPush, Roteador } from './api';
+import { ConversaPreparada, api, Ambiente, BotCadastro, Cliente, ConferenciaPush, EntradaTexto, ItemDoctor, Leitura, ParteDoPush, PlanoGlobais, PlanoRecursos, ResultadoDesfazer, ResultadoGlobais, ResultadoDiff, ResultadoPush, Roteador, ServicoDoRoteador } from './api';
 
 // O que o cofre guarda para um bot (por id): o cabeçalho "Key ..." e o endereço da API de comandos.
 // O endereço fica junto da chave, e não no workspace, para que um bots.json ou um .vscode/settings.json
@@ -421,6 +421,18 @@ export function resumoDosRecursosDoFluxo(p: ConversaPreparada): { texto: string;
   const de = p.preparo.roteador?.lido ? `, do bot e de ${p.preparo.roteador.nome}` : '';
   if (!faltam.length) return { texto: usados.length === 1 ? `O Recurso que ele usa veio junto${de}.` : `Os ${usados.length} Recursos que ele usa vieram junto${de}.`, faltam };
   return { texto: `${faltam.length === 1 ? 'Não veio 1 Recurso' : `Não vieram ${faltam.length} Recursos`} dos ${usados.length} que ele usa: ${faltam.slice(0, 4).join(', ')}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ''}.`, faltam };
+}
+
+// Os serviços de um roteador, com a lista guardada na pasta do projeto (a conversa usa para achar os destinos). Só lê do Blip.
+export async function servicosDoBot(o: Opcoes & { bot: BotCadastro; nome: string; cred: Credencial; raiz: string; bots?: Record<string, BotCadastro> }): Promise<{ servicos: ServicoDoRoteador[]; arquivo: string }> {
+  const servicos = await api.lerServicosDoRoteador({ client: cliente(o.bot, o.cred, false, o), nome: o.nome, leitura: o.leitura });
+  return { servicos, arquivo: api.gravarServicosDoRoteador({ raiz: o.raiz, bot: o.bot, nome: o.nome, servicos, bots: o.bots }) };
+}
+
+// Uma tarefa por item, poucas ao mesmo tempo. parar: não começa as que faltam.
+export async function aosPoucos<T>(itens: T[], quantas: number, tarefa: (item: T) => Promise<void>, parar: () => boolean = () => false): Promise<void> {
+  const fila = [...itens];
+  await Promise.all(Array.from({ length: Math.min(quantas, fila.length) }, async () => { while (fila.length && !parar()) await tarefa(fila.shift()!); }));
 }
 
 // O roteador do último preparo deste bot, para não perguntar de novo quando o bots.json não diz qual é.

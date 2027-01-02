@@ -4,8 +4,9 @@
 // contexto do redirecionamento abre a conversa e, com o contexto do roteador ligado nos dois bots, vão as variáveis e o
 // contato. É outra conversa, sem volta.
 //
-// A API não mostra os serviços do roteador. A lista é a do servicos-roteador.json (servicos.js), na pasta do projeto, onde
-// cada serviço pode dizer o bot dele, pelo nome no bots.json: { "nome": "retencao", "bot": "loja-retencao-hmg" }.
+// A lista de serviços é a do servicos-roteador.json (servicos.js) da pasta do projeto, escrita à mão, onde cada serviço pode
+// dizer o bot dele, pelo nome no bots.json: { "nome": "retencao", "bot": "loja-retencao-hmg" }. Sem ela, vale a que foi
+// baixada do roteador do fluxo (servicos-do-roteador.js).
 const fs = require('fs');
 const path = require('path');
 const SV = require('./servicos');
@@ -13,15 +14,17 @@ const RA = require('./recurso-ausente');
 const C = require('./conversa');
 const I = require('./informados');
 const DEF = require('./definicoes');
+const SR = require('./servicos-do-roteador');
 
 const dinamico = (s) => /\{\{/.test(s);
 const tira = (s) => String(s == null ? '' : s).trim();
 const ESTADOS = ['preparado', 'sem-preparo', 'sem-bot', 'bot-desconhecido', 'nao-existe', 'sem-lista', 'dinamico'];
 
-// A lista de serviços mais perto do fluxo ou da pasta do projeto: { arquivo, servicos, bots } ou null. problema: há, mas não serve.
-function servicosDoProjeto({ arquivo = null, raiz = null } = {}) {
+// A lista de serviços mais perto do fluxo ou da pasta do projeto, ou a baixada do roteador: { arquivo, servicos, bots } ou null.
+// problema: há, mas não serve. idDoRoteador: o do fluxo.
+function servicosDoProjeto({ arquivo = null, raiz = null, idDoRoteador = null } = {}) {
   const pastas = [...new Set([...(arquivo ? RA.basesDoFluxo(arquivo) : []), ...(raiz ? [path.resolve(raiz)] : [])])];
-  const achado = pastas.map((p) => path.join(p, SV.ARQUIVO_PADRAO)).find((f) => fs.existsSync(f));
+  const achado = [...pastas.map((p) => path.join(p, SV.ARQUIVO_PADRAO)), ...(idDoRoteador ? pastas.map((p) => SR.arquivoDosServicos(p, idDoRoteador)) : [])].find((f) => fs.existsSync(f));
   if (!achado) return { lista: null, problema: null };
   try { return { lista: SV.lerServicos(achado), problema: null }; } catch (e) { return { lista: null, problema: e.message }; }
 }
@@ -60,9 +63,10 @@ function classificar(endereco, modelo, projeto) {
 
 // O que classificar precisa, lido uma vez. acharPreparada vem de fora para não haver um require em círculo.
 function projetoDe({ arquivo = null, raiz = process.cwd(), bots, acharPreparada }) {
-  const cadastros = cadastrosDe({ arquivo, raiz, bots }); const { lista, problema } = servicosDoProjeto({ arquivo, raiz });
+  const cadastros = cadastrosDe({ arquivo, raiz, bots });
   const doFluxo = RA.botsDoFluxo(arquivo, cadastros); const p = acharPreparada({ arquivo, raiz, bots: cadastros });
   const roteador = (doFluxo.find((b) => b.papel === 'roteador') || {}).nome || (p && !p.problema && p.roteador && cadastros[p.roteador.nome] ? p.roteador.nome : null);
+  const { lista, problema } = servicosDoProjeto({ arquivo, raiz, idDoRoteador: roteador ? cadastros[roteador].id : null });
   const proprio = (p && !p.problema && p.bot.id) || (doFluxo.find((b) => b.papel === 'bot') || {}).id || null;
   return { arquivo, raiz, cadastros, lista, problema, roteador, proprio, acharPreparada };
 }

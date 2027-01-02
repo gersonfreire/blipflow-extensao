@@ -16,6 +16,7 @@ import {
   pedidoDoNome, simularRecursos, gravarRecursos, resumoDosRecursos, Ambiente, BotDoEnv, botsDoEnv, botsJsonDoEnv,
   mudancasDoCadastro, textoDaMudanca, comoOutroBot, variaveisRepetidas,
   criarBotNoSimulador, conferirNomeDeBotNovo,
+  servicosDoBot, aosPoucos, roteadoresDoCadastro, ServicoDoRoteador, RoteadorAberto,
   ehAcoesGlobais, simularPushGlobais, gravarPushGlobais, resumoDoPushGlobais, partesComPush, ParteDoPush,
 } from './nucleo';
 import { ehFluxo, docAberto, entradaDe, avisarModoRestrito, avisarSemPasta } from './util';
@@ -27,6 +28,8 @@ const ULTIMA_URL = 'blipflow.ultimaUrl';
 
 export interface ItemBot { tipo: 'bot'; nome: string; bot: BotCadastro }
 type Alvo = ItemBot | string | undefined;
+// O que dá para fazer com um bot que um roteador atende. nome: o do bots.json.
+export interface AcessoAoBot { estado: 'pronto' | 'sem-cadastro' | 'sem-chave' | 'prd'; nome?: string }
 
 // Perguntas e confirmações. Nos testes de integração (e só neles) a extensão aceita outra implementação.
 export interface Interacao {
@@ -53,6 +56,9 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
   private readonly segredos = new Map<string, Credencial>();
   private get conhecidas(): Credencial[] { return [...this.segredos.values()]; }
   view: vscode.TreeView<ItemBot> | null = null;
+  // Da visão Abertos (abertos.ts): o roteador aberto que atende um bot, e se um bot já foi aberto como roteador.
+  roteadorAberto: (id: string) => string | null = () => null;
+  foiAbertoComoRoteador: (id: string) => boolean = () => false;
   // Os últimos relatórios mostrados no painel Saída (já sem segredos), para os testes conferirem.
   readonly relatorios: string[] = [];
   // Vigia depois do push, por id do bot: relê o rascunho até ele deixar de ser o enviado ou o prazo acabar.
@@ -152,10 +158,12 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
     const c = await this.credencial(item.bot);
     const t = new vscode.TreeItem(item.nome, vscode.TreeItemCollapsibleState.None);
     const amb = item.bot.ambiente;
-    t.description = `${this.amb(item.bot)} · ${item.bot.id}${c ? '' : ' · sem chave'}`;
+    const roteador = roteadoresDoCadastro(this.lerBots().bots).has(item.nome) || this.foiAbertoComoRoteador(item.bot.id);
+    t.description = `${this.amb(item.bot)}${roteador ? ' · roteador' : ''} · ${item.bot.id}${c ? '' : ' · sem chave'}`;
     const cor = amb === 'prd' ? new vscode.ThemeColor('charts.red') : amb === 'hmg' ? new vscode.ThemeColor('charts.yellow') : new vscode.ThemeColor('charts.green');
     t.iconPath = new vscode.ThemeIcon(amb === 'prd' ? 'lock' : c ? 'key' : 'circle-slash', cor);
-    t.contextValue = `bot.${amb}.${c ? 'com' : 'sem'}`;
+    // Um roteador não tem fluxo do Builder: os comandos de fluxo dão lugar ao "Abrir pelo roteador".
+    t.contextValue = `bot.${amb}.${c ? 'com' : 'sem'}${roteador ? '.roteador' : ''}`;
     const md = new vscode.MarkdownString();
     md.appendMarkdown(`**${item.nome}** (\`${item.bot.id}\`)\n\nAmbiente: **${this.amb(item.bot)}**${amb === 'prd' ? ' (somente leitura: nada é gravado)' : ''}\n\n`);
     md.appendMarkdown(c ? `Chave no cofre do sistema, para ${new URL(c.url).host}` : 'Sem chave no cofre: use "Adicionar chave do bot".');
@@ -575,7 +583,11 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
       if (comRecursos && podeGravar(b.bot)) await this.recursosDoFluxoBaixado(b, arquivo, tipo, salvo);
       else if (!o.arquivo) vscode.window.showInformationMessage(`${salvo}${comRecursos ? ' Os Recursos não vieram: de um bot PRD, só o fluxo é baixado.' : ''}`);
       return arquivo;
-    } catch (e) { this.falha(`pull de ${b.nome}`, e); return undefined; }
+    } catch (e) {
+      const semFluxo = parte === 'fluxo' && (e as { blipCodigo?: number })?.blipCodigo === 67;
+      this.falha(`pull de ${b.nome}`, semFluxo ? new Error(api.textoSemFluxo({ nome: b.nome, tipo, bots: this.lerBots().bots })) : e);
+      return undefined;
+    }
   }
 
   // O fluxo baixado traz junto os Recursos e as ações globais que ele usa (a pasta do Preparar conversa). Não pergunta
@@ -758,6 +770,72 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
     } catch (e) { this.falha(`preparar conversa ${b.nome}`, e); return undefined; }
   }
 
+  // ---- abrir pelo roteador (a lista fica em abertos.ts) ----
+  async acessoAoBot(id: string): Promise<AcessoAoBot> {
+    const achado = Object.entries(this.lerBots().bots).find(([, b]) => b.id === id);
+    if (!achado) return { estado: 'sem-cadastro' };
+    const [nome, bot] = achado;
+    if (!podeGravar(bot)) return { estado: 'prd', nome };
+    return { estado: (await this.credencial(bot)) ? 'pronto' : 'sem-chave', nome };
+  }
+
+  // Os bots DEV e HMG com chave, com os que são roteadores (pelo bots.json) ou parecem ser (pelo nome) primeiro.
+  private async escolherRoteador(): Promise<ItemBot | undefined> {
+    const { bots } = this.lerBots(); const declarados = roteadoresDoCadastro(bots);
+    const itens: { label: string; description: string; item: ItemBot; peso: number }[] = [];
+    for (const [nome, bot] of Object.entries(bots)) {
+      if (!podeGravar(bot) || !(await this.credencial(bot))) continue;
+      const peso = declarados.has(nome) ? 2 : api.pareceRoteador(nome, bot) ? 1 : 0;
+      itens.push({ label: nome, description: `${this.amb(bot)}${peso ? ' · roteador' : ''} · ${bot.id}`, item: { tipo: 'bot', nome, bot }, peso });
+    }
+    if (!itens.length) return this.bot(undefined, 'Roteador', { soGravaveis: true, soComChave: true }); // diz o que falta
+    return (await this.interacao.escolher(itens.sort((a, b) => b.peso - a.peso), { placeHolder: 'Qual é o roteador? (DEV ou HMG)' }))?.item;
+  }
+
+  // Lê do Blip os serviços de um roteador e o bot de cada um. Só lê; PRD é recusado.
+  async lerRoteador(alvo?: Alvo, o: { pasta?: string } = {}): Promise<{ nome: string; id: string; raiz: string; servicos: ServicoDoRoteador[] } | undefined> {
+    if (!this.confiavel()) return undefined;
+    const b = alvo ? await this.bot(alvo, 'Roteador') : await this.escolherRoteador();
+    if (!b) return undefined;
+    if (!podeGravar(b.bot)) { vscode.window.showErrorMessage(`Blipflow: ${b.nome} é PRD, e abrir um roteador de produção não é permitido.`); return undefined; }
+    const cred = await this.exigirCredencial(b);
+    if (!cred) return undefined;
+    const raiz = o.pasta ?? await this.pastaParaGuardar('Onde guardar os fluxos do roteador');
+    if (!raiz) return undefined;
+    try {
+      const { servicos } = await this.comProgresso(`lendo os serviços de ${b.nome}`, () => servicosDoBot({ bot: b.bot, nome: b.nome, cred, raiz, bots: this.lerBots().bots }));
+      this.relatar(`abrir pelo roteador ${b.nome}\n${servicos.map((s) => `  ${s.servico}: ${s.titulo || s.id} (${s.id})${s.padrao ? ', padrão' : ''}`).join('\n')}`);
+      return { nome: b.nome, id: b.bot.id, raiz, servicos };
+    } catch (e) { this.falha(`abrir pelo roteador ${b.nome}`, e); return undefined; }
+  }
+
+  // Baixa o rascunho de cada bot, com os Recursos do bot e do roteador. Três por vez; dá para cancelar. Um que falha
+  // não para os outros: o painel Saída diz por quê.
+  async baixarDoRoteador(r: RoteadorAberto, ids: string[], aoBaixar: (id: string, arquivo: string) => void): Promise<{ baixados: number; falhas: string[] }> {
+    const { bots } = this.lerBots(); const roteador = await this.roteadorChamado(r.nome);
+    const alvos = Object.entries(bots).filter(([, b], i, l) => ids.includes(b.id) && podeGravar(b) && l.findIndex(([, x]) => x.id === b.id) === i);
+    const falhas: string[] = []; let baixados = 0; let cancelou = false;
+    const titulo = alvos.length === 1 ? `baixando o fluxo de ${alvos[0][0]}` : `baixando ${alvos.length} fluxos de ${r.nome}`;
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Blipflow: ${titulo}`, cancellable: alvos.length > 1 }, async (progresso, sinal) => {
+      await aosPoucos(alvos, 3, async ([nome, bot]) => {
+        try {
+          const cred = await this.credencial(bot);
+          if (!cred) throw new Error('sem chave no cofre');
+          const p = await prepararDoBot({ bot, nome, cred, roteador, raiz: r.raiz, bots, roteadorFixo: true });
+          this.relatar(p.texto);
+          aoBaixar(bot.id, p.arquivo);
+          baixados++;
+        } catch (e) { falhas.push(nome); this.relatar(`baixar ${nome}\n  ✗ ${(e as Error)?.message ?? e}`); }
+        progresso.report({ increment: 100 / alvos.length, message: `${baixados + falhas.length} de ${alvos.length}` });
+      }, () => (cancelou = sinal.isCancellationRequested));
+    });
+    this.emissorDoRascunho.fire({});
+    const partes = [`${baixados} fluxo${baixados === 1 ? '' : 's'} de ${r.nome} baixado${baixados === 1 ? '' : 's'}`, ...(falhas.length ? [`${falhas.length} não: ${falhas.slice(0, 3).join(', ')}${falhas.length > 3 ? ' e outros' : ''}`] : []), ...(cancelou ? ['o resto foi cancelado'] : [])];
+    if (falhas.length) vscode.window.showWarningMessage(`Blipflow: ${partes.join('; ')}.`, 'Ver relatório').then((x) => { if (x) this.saida.show(true); });
+    else if (alvos.length > 1) vscode.window.showInformationMessage(`Blipflow: ${partes.join('; ')}.`);
+    return { baixados, falhas };
+  }
+
   private async roteadorChamado(nome: string): Promise<RoteadorDoBot> {
     const { bots } = this.lerBots();
     return { nome, bot: bots[nome], cred: bots[nome] ? await this.credencial(bots[nome]) : null };
@@ -804,11 +882,13 @@ export class Conexao implements vscode.TreeDataProvider<ItemBot> {
     return d.save();
   }
 
-  // O roteador do subbot (campo "roteador" do bots.json): a simulação do push só lê os nomes dos Recursos dele.
+  // O roteador do subbot: o do campo "roteador" do bots.json ou, sem ele, o que está em Abertos e atende este bot. A
+  // simulação do push só lê os nomes dos Recursos dele.
   private async roteadorDe(bot: BotCadastro): Promise<RoteadorDoBot | null> {
-    if (typeof bot.roteador !== 'string' || !bot.roteador) return null;
-    const r = this.lerBots().bots[bot.roteador];
-    return { nome: bot.roteador, bot: r, cred: r ? await this.credencial(r) : null };
+    const nome = typeof bot.roteador === 'string' && bot.roteador ? bot.roteador : this.roteadorAberto(bot.id);
+    if (!nome) return null;
+    const r = this.lerBots().bots[nome];
+    return { nome, bot: r, cred: r ? await this.credencial(r) : null };
   }
 
   async push(alvo?: Alvo, o: { fluxo?: string; base?: string } = {}): Promise<{ gravado: boolean; backup?: string } | undefined> {

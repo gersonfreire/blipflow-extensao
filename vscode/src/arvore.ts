@@ -25,10 +25,14 @@ export class Arvore implements vscode.TreeDataProvider<Item> {
   view: vscode.TreeView<Item> | null = null;
   private readonly grupos: Record<string, Item> = { blocos: { tipo: 'grupo', grupo: 'blocos' }, scripts: { tipo: 'grupo', grupo: 'scripts' }, variaveis: { tipo: 'grupo', grupo: 'variaveis' }, recursos: { tipo: 'grupo', grupo: 'recursos' } };
 
+  // Quem guarda a lista de fluxos abertos (abertos.ts), ligado na ativação.
+  aoMostrar: (uri: vscode.Uri) => void = () => undefined;
+
   // Mostra o fluxo de um documento aberto.
   mostrar(doc: vscode.TextDocument): void {
     this.uri = doc.uri;
     this.recalcular(doc.getText());
+    this.aoMostrar(doc.uri);
   }
 
   // Recalcula a partir do texto atual (o do editor, salvo ou não). Com JSON inválido, mantém a última

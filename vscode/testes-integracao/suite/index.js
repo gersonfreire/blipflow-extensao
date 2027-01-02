@@ -898,6 +898,39 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
     c.pararVigia();
 
     // Nenhuma chave nos relatórios nem em arquivos da pasta de trabalho.
+    // Abrir pelo roteador: o loja-hmg faz de roteador do loja-dev, de um bot PRD e de um que não está no bots.json.
+    const ab = ext.abertos; const filhos = (no) => ab.getChildren(no); const abaDe = (arq) => vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((x) => x.input instanceof vscode.TabInputText && x.input.uri.fsPath === vscode.Uri.file(arq).fsPath);
+    await vscode.commands.executeCommand('blipflow.abertos.fecharTodos');
+    assert.ok(ab.lista.vazia && !ext.arvore.uri, 'fechar todos limpa a árvore');
+    const filho = (service, id, isDefault) => ({ service, identity: `${id}@msging.net`, longName: `Bot ${service}`, shortName: service, isDefault });
+    sim.dados.set('/configuration/caller', { items: [{ name: 'Application', value: JSON.stringify({ settings: { children: [filho('sac', 'lojaexemploprd'), filho('inicio', 'lojaexemplodev', true), filho('outro', 'botdesconhecido')] } }) }] });
+    await vscode.commands.executeCommand('blipflow.abrirRoteador', 'loja-hmg', { baixar: 'todos' });
+    const [rot] = await filhos();
+    assert.strictEqual(rot.tipo, 'roteador');
+    const [doDev, sem] = await filhos(rot);
+    assert.deepStrictEqual([doDev.b.id, sem.tipo, (await filhos(sem)).map((x) => x.acesso.estado)], ['lojaexemplodev', 'sem-acesso', ['prd', 'sem-cadastro']]);
+    const baixado = doDev.b.arquivo;
+    await esperar('o fluxo padrão na árvore', () => ext.arvore.uri && ext.arvore.uri.fsPath === vscode.Uri.file(baixado).fsPath && abaDe(baixado));
+    assert.strictEqual(await contexto('loja-hmg'), 'bot.hmg.com.roteador');
+    await vscode.commands.executeCommand('blipflow.abertos.focus');
+    await tirarPrint('abertos');
+    // Ao mesmo tempo, uma pasta de fluxos e um fluxo solto; fechar um deixa os outros, e nenhum arquivo some.
+    const pasta = path.join(TRABALHO, 'pasta-de-fluxos'); const naPasta = path.join(pasta, 'um.json'); const solto = path.join(TRABALHO, 'solto.json');
+    fs.mkdirSync(pasta, { recursive: true }); for (const arq of [naPasta, solto]) fs.copyFileSync(path.join(EX, 'fluxo-loja.json'), arq);
+    await vscode.commands.executeCommand('blipflow.abrirPastaDeFluxos', vscode.Uri.file(pasta));
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(solto), { preview: false });
+    await esperar('o fluxo solto na lista', async () => (await filhos()).map((x) => x.tipo).join() === 'roteador,pasta,fluxo');
+    await vscode.commands.executeCommand('blipflow.abertos.fechar', (await filhos(rot))[0]);
+    assert.ok(!abaDe(baixado) && abaDe(solto) && fs.existsSync(baixado), 'só a aba do que foi fechado');
+    await vscode.commands.executeCommand('blipflow.fecharFluxo');
+    assert.ok(!abaDe(solto) && fs.existsSync(solto));
+    assert.deepStrictEqual((await filhos()).map((x) => x.tipo), ['roteador', 'pasta']);
+    await vscode.commands.executeCommand('blipflow.abertos.fechar', (await filhos())[0]);
+    assert.deepStrictEqual((await filhos()).map((x) => x.tipo), ['pasta']);
+    await vscode.commands.executeCommand('blipflow.abertos.fecharTodos');
+    assert.ok(ab.lista.vazia && !ext.arvore.uri);
+    sim.dados.delete('/configuration/caller');
+
     const todos = c.relatorios.join('\n');
     for (const nome of ['loja-dev', 'loja-hmg', 'loja-prd']) {
       assert.ok(!todos.includes(`segredo-${nome}`), 'chave num relatório');

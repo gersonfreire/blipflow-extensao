@@ -1,5 +1,13 @@
 # Mudanças
 
+## 0.17.0 (02/01/2027)
+
+- **Abrir pelo roteador** (visão Abertos, menu do bot ou paleta): lê do Blip os serviços do roteador e baixa de uma vez o fluxo de cada bot que ele atende, com os Recursos. Dá também para só listar e baixar cada um com um clique. Só DEV e HMG, e só leitura.
+- **Visão Abertos:** mostra os roteadores, as pastas de fluxos e os fluxos em uso, vários ao mesmo tempo. Cada um tem **Fechar**, que tira da lista e fecha as abas e os painéis dele, sem apagar arquivo, e **Baixar de novo do bot**. **Fechar todos** limpa tudo, e **Abrir pasta de fluxos** mostra os que já estão no computador.
+- **Fechar fluxo**, na visão Fluxo, fecha o que está na árvore.
+- **Roteador na visão Bots:** aparece como roteador e não oferece mais comandos de fluxo, que ele não tem. Quem tentar **Preparar conversa** ou **Baixar do bot** nele lê o motivo e quais bots usar, no lugar de "The requested resource was not found".
+- **Conversar com o destino:** com o roteador aberto, a extensão sabe de que bot é cada serviço sem precisar do `servicos-roteador.json` escrito à mão.
+
 ## 0.16.1 (01/01/2027)
 
 - **Conversa simulada: o conteúdo dinâmico aparece.** Um menu montado por script (`{{menu@type}}` e `{{contentMenu}}`) ou escrito como JSON do WhatsApp era pulado como "conteúdo não simulado", e o bot parecia não responder. Agora o texto aparece, com as opções para tocar.

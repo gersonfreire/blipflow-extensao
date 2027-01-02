@@ -2,7 +2,7 @@
   "name": "blipflow",
   "displayName": "Blipflow",
   "description": "Edita os scripts, simula conversas, roda roteiros, compara e desenha fluxos do Builder do Blip dentro do VS Code, com um editor de subbot com pré-visualização; baixa e grava o rascunho de bots DEV e HMG com simulação e confirmação, com as chaves no cofre do sistema; guia o roteiro de teste no bot DEV passo a passo e monta a tabela de resultados.",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "publisher": "gersonfreire",
   "license": "MIT",
   "private": true,
@@ -54,6 +54,11 @@
     "views": {
       "blipflow": [
         {
+          "id": "blipflow.abertos",
+          "name": "Abertos",
+          "icon": "media/blipflow.svg"
+        },
+        {
           "id": "blipflow.arvore",
           "name": "Fluxo",
           "icon": "media/blipflow.svg"
@@ -66,6 +71,10 @@
       ]
     },
     "viewsWelcome": [
+      {
+        "view": "blipflow.abertos",
+        "contents": "Nada aberto. Pelo roteador vêm de uma vez os fluxos de todos os bots que ele atende; uma pasta mostra os fluxos que já estão no computador.\n[Abrir pelo roteador](command:blipflow.abrirRoteador)\n[Abrir pasta de fluxos](command:blipflow.abrirPastaDeFluxos)\n[Abrir fluxo](command:blipflow.abrirFluxo)\nDá para ter vários abertos e fechar um de cada vez. Fechar não apaga arquivo nenhum."
+      },
       {
         "view": "blipflow.arvore",
         "contents": "Abra um fluxo do Builder (o .json do pull ou do botão \"Baixar fluxo\") para ver os blocos, as ações, os scripts, as saídas e os Recursos.\nNão precisa de pasta aberta.\n[Abrir fluxo](command:blipflow.abrirFluxo)"
@@ -256,6 +265,54 @@
         "icon": "$(checklist)"
       },
       {
+        "command": "blipflow.abrirRoteador",
+        "title": "Abrir pelo roteador",
+        "category": "Blipflow",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "blipflow.abrirPastaDeFluxos",
+        "title": "Abrir pasta de fluxos",
+        "category": "Blipflow",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "blipflow.fecharFluxo",
+        "title": "Fechar fluxo",
+        "category": "Blipflow",
+        "icon": "$(close)"
+      },
+      {
+        "command": "blipflow.abertos.mostrar",
+        "title": "Mostrar o fluxo",
+        "category": "Blipflow",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "blipflow.abertos.baixar",
+        "title": "Baixar de novo do bot",
+        "category": "Blipflow",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "blipflow.abertos.fechar",
+        "title": "Fechar",
+        "category": "Blipflow",
+        "icon": "$(close)"
+      },
+      {
+        "command": "blipflow.abertos.fecharTodos",
+        "title": "Fechar todos",
+        "category": "Blipflow",
+        "icon": "$(close-all)"
+      },
+      {
+        "command": "blipflow.abertos.atualizar",
+        "title": "Atualizar a lista de abertos",
+        "category": "Blipflow",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "blipflow.bots.atualizar",
         "title": "Atualizar bots",
         "category": "Blipflow",
@@ -393,6 +450,36 @@
     "menus": {
       "view/title": [
         {
+          "command": "blipflow.abrirRoteador",
+          "when": "view == blipflow.abertos && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
+        {
+          "command": "blipflow.abrirPastaDeFluxos",
+          "when": "view == blipflow.abertos",
+          "group": "navigation@2"
+        },
+        {
+          "command": "blipflow.abertos.atualizar",
+          "when": "view == blipflow.abertos && blipflow.temAbertos",
+          "group": "navigation@3"
+        },
+        {
+          "command": "blipflow.abertos.fecharTodos",
+          "when": "view == blipflow.abertos && blipflow.temAbertos",
+          "group": "navigation@4"
+        },
+        {
+          "command": "blipflow.abrirFluxo",
+          "when": "view == blipflow.abertos",
+          "group": "1_abrir@1"
+        },
+        {
+          "command": "blipflow.fecharFluxo",
+          "when": "view == blipflow.arvore && blipflow.temFluxo",
+          "group": "navigation@7"
+        },
+        {
           "command": "blipflow.procurarNosBots",
           "when": "view == blipflow.bots && isWorkspaceTrusted",
           "group": "navigation@0"
@@ -475,6 +562,36 @@
       ],
       "view/item/context": [
         {
+          "command": "blipflow.abertos.baixar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
+          "group": "inline@1"
+        },
+        {
+          "command": "blipflow.abertos.fechar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|semAcesso|botSemAcesso|pasta|subpasta|arquivo|fluxo)$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "blipflow.abertos.baixar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|arquivo|fluxo)$/ && isWorkspaceTrusted",
+          "group": "1_aberto@1"
+        },
+        {
+          "command": "blipflow.abertos.fechar",
+          "when": "view == blipflow.abertos && viewItem =~ /^aberto\\.(roteador|bot\\.baixado|bot\\.pendente|semAcesso|botSemAcesso|pasta|subpasta|arquivo|fluxo)$/",
+          "group": "1_aberto@2"
+        },
+        {
+          "command": "blipflow.abrirRoteador",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com\\.roteador$/ && isWorkspaceTrusted",
+          "group": "inline@1"
+        },
+        {
+          "command": "blipflow.abrirRoteador",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com(\\.roteador)?$/ && isWorkspaceTrusted",
+          "group": "2_ler@0"
+        },
+        {
           "command": "blipflow.abrirScript",
           "when": "view == blipflow.arvore && viewItem == script",
           "group": "inline"
@@ -521,12 +638,12 @@
         },
         {
           "command": "blipflow.esquecerChave",
-          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com(\\.roteador)?$/",
           "group": "1_chave@2"
         },
         {
           "command": "blipflow.doctor",
-          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com(\\.roteador)?$/ && isWorkspaceTrusted",
           "group": "2_ler@1"
         },
         {
@@ -536,12 +653,12 @@
         },
         {
           "command": "blipflow.backup",
-          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com(\\.roteador)?$/ && isWorkspaceTrusted",
           "group": "2_ler@3"
         },
         {
           "command": "blipflow.recursosPull",
-          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com(\\.roteador)?$/ && isWorkspaceTrusted",
           "group": "2_ler@4"
         },
         {
@@ -551,7 +668,7 @@
         },
         {
           "command": "blipflow.compararBots",
-          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com$/ && isWorkspaceTrusted",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.[a-z]+\\.com(\\.roteador)?$/ && isWorkspaceTrusted",
           "group": "2_ler@6"
         },
         {
@@ -576,7 +693,7 @@
         },
         {
           "command": "blipflow.recursosPush",
-          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com$/ && isWorkspaceTrusted",
+          "when": "view == blipflow.bots && viewItem =~ /^bot\\.(dev|hmg)\\.com(\\.roteador)?$/ && isWorkspaceTrusted",
           "group": "3_gravar@2"
         },
         {
@@ -625,6 +742,34 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "blipflow.abrirRoteador",
+          "when": "isWorkspaceTrusted && blipflow.temBots"
+        },
+        {
+          "command": "blipflow.fecharFluxo",
+          "when": "blipflow.temFluxo"
+        },
+        {
+          "command": "blipflow.abertos.fecharTodos",
+          "when": "blipflow.temAbertos"
+        },
+        {
+          "command": "blipflow.abertos.mostrar",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.abertos.baixar",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.abertos.fechar",
+          "when": "false"
+        },
+        {
+          "command": "blipflow.abertos.atualizar",
+          "when": "false"
+        },
         {
           "command": "blipflow.usosDaVariavel",
           "when": "blipflow.temFluxo"
@@ -802,6 +947,11 @@
           "command": "blipflow.conferirBiblioteca",
           "when": "resourceFilename == biblioteca.json || explorerResourceIsFolder && resourceFilename == biblioteca",
           "group": "7_blipflow@11"
+        },
+        {
+          "command": "blipflow.abrirPastaDeFluxos",
+          "when": "explorerResourceIsFolder && resourceScheme == file",
+          "group": "7_blipflow@1"
         }
       ],
       "testing/item/context": [

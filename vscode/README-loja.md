@@ -33,6 +33,7 @@ Requer VS Code 1.90 ou mais recente, ou um editor compatível, no Windows, Linux
 
 A visão **Bots** lista os bots do `bots.json` da pasta, com o ambiente de cada um (`dev`, `hmg` ou `prd`). Dá para criar o arquivo pela extensão ou importar os bots de um `.env`.
 
+- **Abrir pelo roteador:** baixa de uma vez o fluxo de cada bot que um roteador atende. A visão **Abertos** mostra vários roteadores, pastas e fluxos, e cada um se fecha sozinho, sem apagar arquivo.
 - **Preparar conversa:** baixa do bot e do roteador só o que o fluxo usa, com senhas e tokens ocultos, e mostra o que falta antes da primeira mensagem simulada. As respostas de API, as variáveis e o contato se preenchem no painel, com valores fictícios, e dá para simular a falha de uma API. Quando a conversa vai para outro bot, **Conversar com o destino** segue com ele numa conversa nova.
 - **Ler:** baixar o rascunho ou o publicado, com os Recursos que o fluxo usa, fazer backup completo, baixar os Recursos e conferir a conexão.
 - **Procurar em todos os bots** um Recurso, uma variável, uma URL ou qualquer texto, no fluxo e nas ações globais.

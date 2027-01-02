@@ -43,6 +43,7 @@ export class PainelDesenho {
   private vez = 0; // a medição mais nova: uma que termina atrasada não vale
   private readonly inscricoes: vscode.Disposable[] = [];
 
+  static fechar(saiu: (arquivo: string) => boolean): void { [...PainelDesenho.abertos.values()].filter((p) => saiu(p.fluxo.fsPath)).forEach((p) => p.painel.dispose()); }
   static de(fluxo: vscode.Uri): PainelDesenho | null { return PainelDesenho.abertos.get(fluxo.toString()) ?? null; }
 
   // Abre (ou traz para a frente) o desenho de um fluxo; com "foco", seleciona e centraliza o bloco.

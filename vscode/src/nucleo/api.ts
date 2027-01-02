@@ -86,6 +86,8 @@ export interface AchadoInformado { nivel: 'erro' | 'aviso' | 'info'; msg: string
 export interface ItemHttp { titulo?: string; uri?: string; metodo?: string; pendente?: boolean; falhar?: boolean; status?: number | string; corpo?: unknown; sequencia?: { falhar?: boolean; status?: number | string; corpo?: unknown }[] }
 export type EscolhaHttp = { status: number; corpo: unknown } | { falhar: boolean };
 export interface GlobaisDaConversa { estado: 'escolhidas' | 'envelope' | 'ao-lado' | 'preparada' | 'nenhuma' | 'ausentes' | 'desconhecidas' | 'desligadas'; arquivo: string | null; acoes: number }
+// Um serviço de um roteador e o bot que o atende (src/servicos-do-roteador.js).
+export interface ServicoDoRoteador { servico: string; id: string; titulo: string; padrao: boolean }
 export interface RoteadorPreparado { nome: string; id: string | null; ambiente: Ambiente | null; contexto: boolean; suposto: boolean; lido: boolean }
 export interface ListaDeFaltas {
   itens: ItemQueFalta[]; param: number; vazios: number; naoFaz: number; recursos: { usados: number; tem: number; ocultos: string[] }; diferentes: string[];
@@ -291,6 +293,10 @@ export interface BlipflowApi {
   conferirConversa(entrada: EntradaFluxo, opcoes?: OpcoesDasFontes): ListaDeFaltas & { fontes: FontesDaConversa };
   prepararConversa(o: { client: Cliente; bot: BotCadastro; nome: string; roteador?: { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string } | null; fluxo?: EntradaFluxo; tipo?: 'rascunho' | 'publicado'; todos?: boolean; raiz: string; bots?: Record<string, BotCadastro>; leitura?: Leitura; outrosBots?: () => OutroBot[] | Promise<OutroBot[]>; roteadorFixo?: boolean }): Promise<ConversaPreparada>;
   comRoteador(texto: string, nome: string, roteador: string): string;
+  pareceRoteador(nome: string, bot?: BotCadastro): boolean;
+  lerServicosDoRoteador(o: { client: Cliente; nome: string; leitura?: Leitura }): Promise<ServicoDoRoteador[]>;
+  gravarServicosDoRoteador(o: { raiz: string; bot: BotCadastro; nome: string; servicos: ServicoDoRoteador[]; bots?: Record<string, BotCadastro> }): string;
+  textoSemFluxo(o: { nome: string; tipo?: 'rascunho' | 'publicado'; bots?: Record<string, BotCadastro> }): string;
   conferirComBot(o: { client: Cliente; bot: BotCadastro; nome: string; roteador?: { nome: string; bot?: BotCadastro; client?: Cliente; erro?: string } | null; raiz: string; bots?: Record<string, BotCadastro>; atualizar?: boolean; leitura?: Leitura }): Promise<ConferenciaComBot>;
   conversaDoDestino(entrada: EntradaFluxo, opcoes: OpcoesConversa, projeto: { raiz?: string; bots?: Record<string, BotCadastro> }): Promise<ConversaDoDestino | null>;
   destinoDoRedirecionamento(entrada: EntradaFluxo, r: Pick<Redirecionamento, 'endereco' | 'modelo'>, projeto: { raiz?: string; bots?: Record<string, BotCadastro> }): DestinoDoFluxo;

@@ -282,7 +282,7 @@ function listarFaltas({ lido, fontes, variaveis: outras = {}, http: outrosHttp =
       if (a.type === 'ExecuteScriptV2' && !http.length && usaRequest(s.source)) add('script', VAZIO, titulo, `Script "${titulo}": faz requisição (request.fetchAsync) e não há resposta informada`, [uso]);
       if (!C.ACOES_SIMULADAS.has(a.type)) naoFaz.push({ nome: titulo, tipo: a.type, uso });
     }
-    for (const c of b.$contentActions || []) if (c && c.action && c.action.type !== 'SendMessage') naoFaz.push({ nome: c.action.$title || c.action.type, tipo: c.action.type, uso: { ...onde, acao: c.action.$title || c.action.type } });
+    for (const c of b.$contentActions || []) if (c && c.action && !C.ENVIA.has(c.action.type)) naoFaz.push({ nome: c.action.$title || c.action.type, tipo: c.action.type, uso: { ...onde, acao: c.action.$title || c.action.type } });
   }
   for (const q of I.requisicoesDoFluxo(lido, nomes)) {
     const requisicao = { metodo: q.metodo, titulo: q.titulo, uri: q.bruta, modelo: q.uri };
@@ -360,8 +360,17 @@ function motivoDeRecusa(nome, bot) {
 async function lerParte(client, tipo, parte, leitura) {
   try { return { dados: (await client.comando({ method: 'get', uri: `/buckets/${nomeBucket(tipo === 'publicado' ? 'published' : 'working', parte)}` }, leitura)).resource }; } catch (e) {
     if (!e.recusado || e.transitorio) throw e;
-    return { ausente: e.message };
+    return { ausente: e.message, semFluxo: e.blipCodigo === 67 };
   }
+}
+
+// O Blip não tem o fluxo que foi pedido. Um roteador nunca tem: quem conversa são os bots que ele atende.
+function textoSemFluxo({ nome, tipo = 'rascunho', bots }) {
+  const atende = Object.entries(bots || {}).filter(([, b]) => b && b.roteador === nome).map(([n]) => n);
+  const qual = atende.length ? `: ${atende.slice(0, 3).join(', ')}${atende.length > 3 ? ` e mais ${atende.length - 3}` : ''}` : '';
+  return atende.length || AR.pareceRoteador(nome)
+    ? `${nome} é um roteador: ele distribui a conversa entre os bots e não tem fluxo do Builder. Use um dos bots que ele atende${qual}.`
+    : `${nome} não tem fluxo do Builder (${tipo}). Se ele é um roteador, use um dos bots que ele atende.`;
 }
 
 // O arquivo onde o fluxo baixado vai ficar: o nome do pull de hoje. Se ele já existe com outro conteúdo (um fluxo
@@ -588,7 +597,7 @@ async function prepararUm({ client, bot, nome, roteador = null, fluxo = null, ti
     if (dono && dono.id !== bot.id) avisos.push(`pelo nome, ${path.basename(arquivo)} é de ${dono.nome}, não de ${nome || bot.id}: a conversa com ele vai usar os Recursos e as ações globais de ${nome || bot.id}, como você pediu`);
   } else {
     const f = await lerParte(client, tipo, 'fluxo', leitura);
-    if (f.ausente) throw new Error(`o fluxo (${tipo}) de ${nome || bot.id} não foi lido: ${f.ausente}. Nada foi gravado.`);
+    if (f.ausente) throw new Error(f.semFluxo ? `${textoSemFluxo({ nome: nome || bot.id, tipo, bots })} Nada foi gravado.` : `o fluxo (${tipo}) de ${nome || bot.id} não foi lido: ${f.ausente}. Nada foi gravado.`);
     texto = JSON.stringify(f.dados, null, 2); lido = F.abrir(f.dados); parte = parteDoFluxo(f.dados, texto);
   }
   let dados = await lerDoBot({ client, bot, roteador, lido, tipo, todos, leitura });
@@ -831,5 +840,5 @@ function relatorioDaConferenciaComBot(r, { raiz = process.cwd(), comando = true,
 
 module.exports = {
   conferirComBot, relatorioDaConferenciaComBot, textoDaMudanca, PASTA, PREPARO, FORMATO, AVISO_GLOBAIS, recursosDoFluxo, lerPreparo, acharPreparada, fontesDaConversa, opcoesDasFontes, externasDe, textoDosInformados, listarFaltas, ocultarAcoesGlobais,
-  prepararConversa, relatorioPreparo, relatorioFaltas, notasDoPreparo, textoDoItem, textoDasGlobais, textoDaPreparada,
+  prepararConversa, textoSemFluxo, relatorioPreparo, relatorioFaltas, notasDoPreparo, textoDoItem, textoDasGlobais, textoDaPreparada,
 };

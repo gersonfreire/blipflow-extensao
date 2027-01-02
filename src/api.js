@@ -47,6 +47,7 @@ const CB = require('./comparar-bots');
 const PROC = require('./procurar');
 const RA = require('./recurso-ausente');
 const AR = require('./achar-roteador');
+const SR = require('./servicos-do-roteador');
 const PC = require('./preparar-conversa');
 const INF = require('./informados');
 const DEST = require('./destinos');
@@ -475,6 +476,8 @@ module.exports = {
   textoDoItemQueFalta: PC.textoDoItem, textoDasGlobais: PC.textoDasGlobais, textoDaPreparada: PC.textoDaPreparada, AVISO_GLOBAIS: PC.AVISO_GLOBAIS,
   // o bots.json com o campo "roteador" de um bot, sem mudar o resto
   comRoteador: AR.comRoteador,
+  // o nome ou o id dizem que é um roteador? e os serviços dele, com o bot de cada um (só lê do Blip; gravar é na pasta do projeto)
+  pareceRoteador: AR.pareceRoteador, lerServicosDoRoteador: SR.lerServicosDoRoteador, gravarServicosDoRoteador: SR.gravarServicosDoRoteador,
   // para onde um redirecionamento leva, e a conversa com o bot de lá (offline)
   conversaDoDestino, destinoDoRedirecionamento, textoDoDestino: DEST.textoDoEstado,
   // o que não se baixa e a pessoa informa: respostas de API, variáveis de fora, contato, config e secret (offline)
@@ -518,7 +521,7 @@ module.exports = {
   chaveSimulada, enderecoLocal,
   criarCliente, diagnosticar, enviarRascunho, conferirFluxo, contextoDoFluxo, fazerBackup, verificarBackup,
   listarRecursos: R.listarNomes, baixarRecursos: R.baixarRecursos, enviarRecursos: R.enviarRecursos,
-  enviarAcoesGlobais: AG.enviarAcoesGlobais, lerAcoesGlobais: AG.lerAcoesGlobais, relatorioAcoesGlobais: AG.relatorioAcoesGlobais, baixarParte, nomeDoPull, credenciaisDoEnv,
+  enviarAcoesGlobais: AG.enviarAcoesGlobais, lerAcoesGlobais: AG.lerAcoesGlobais, relatorioAcoesGlobais: AG.relatorioAcoesGlobais, baixarParte, nomeDoPull, credenciaisDoEnv, textoSemFluxo: PC.textoSemFluxo,
   // o pacote de entrega de um chamado, para quem publica (offline), e a conferência com o que está no bot (só lê)
   montarPacote: PAC.montarPacote, relatorioPacote: PAC.relatorioPacote, verificarPacote: PAC.verificarPacote,
   conferirPacote: PAC.conferirPacote, relatorioConferirPacote: PAC.relatorioConferirPacote,

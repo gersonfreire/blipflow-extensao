@@ -50,6 +50,7 @@ export class PainelTextos {
   planilha: PlanilhaLida | null = null;
   private readonly inscricoes: vscode.Disposable[] = [];
 
+  static fechar(saiu: (arquivo: string) => boolean): void { [...PainelTextos.abertos.values()].filter((p) => saiu(p.fluxo.fsPath)).forEach((p) => p.painel.dispose()); }
   static de(fluxo: vscode.Uri): PainelTextos | null { return PainelTextos.abertos.get(fluxo.toString()) ?? null; }
 
   static async abrir(extensao: vscode.Uri, fluxo: vscode.Uri, acoes: AcoesDosTextos): Promise<PainelTextos> {

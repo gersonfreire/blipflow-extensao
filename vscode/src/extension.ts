@@ -32,6 +32,7 @@ import { Biblioteca, DadosFuncao } from './biblioteca';
 import { PainelRoteiro } from './roteiroDev';
 import { Release } from './release';
 import { Simulador } from './simulador';
+import { Abertos, NoAberto } from './abertos';
 import { AvisoDeFormatar } from './formatar';
 import { RenomearVariavel, OpcoesRenomear } from './renomear';
 
@@ -45,6 +46,7 @@ export interface ApiDaExtensao {
   desenho: (fluxo: vscode.Uri) => PainelDesenho | null;
   abrirTextos: (fluxo: vscode.Uri) => Promise<PainelTextos>;
   rascunho: IndicadorDoRascunho;
+  abertos: Abertos;
   editorSubbot: EditorSubbot;
   biblioteca: Biblioteca;
   abrirRoteiroDev: (bot?: string) => Promise<PainelRoteiro | null>;
@@ -112,6 +114,30 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   PainelConversa.rascunho = () => rascunho.visto;
   rascunho.aoMudar = () => PainelConversa.aoVerRascunho();
   const vigiaBots = vscode.workspace.createFileSystemWatcher('**/bots.json');
+  // Os roteadores, as pastas e os fluxos em uso. Fechar um fecha as abas e os painéis dele; o arquivo fica no disco.
+  const abertos = new Abertos(ctx, conexao, {
+    mostrarFluxo,
+    emUso: () => arvore.uri,
+    fechar: async (saiu) => {
+      const fluxoDaAba = (t: vscode.Tab): string | null => (t.input instanceof vscode.TabInputText && t.input.uri.scheme === 'file' ? espelhos.meta(t.input.uri)?.fluxo ?? t.input.uri.fsPath : null);
+      const mantidos = new Set<string>();
+      for (const aba of vscode.window.tabGroups.all.flatMap((g) => [...g.tabs])) {
+        const fluxo = fluxoDaAba(aba);
+        if (fluxo && saiu(fluxo) && !(await vscode.window.tabGroups.close(aba))) mantidos.add(vscode.Uri.file(fluxo).fsPath);
+      }
+      const fora = (arquivo: string) => saiu(arquivo) && !mantidos.has(vscode.Uri.file(arquivo).fsPath);
+      PainelTextos.fechar(fora); PainelDesenho.fechar(fora); PainelConversa.fechar(fora);
+      if (arvore.uri?.scheme === 'file' && fora(arvore.uri.fsPath)) {
+        arvore.limpar();
+        const ed = vscode.window.activeTextEditor;
+        if (ed && ehFluxo(ed.document) && !(ed.document.uri.scheme === 'file' && fora(ed.document.uri.fsPath))) arvore.mostrar(ed.document);
+      }
+      return [...mantidos];
+    },
+  });
+  arvore.aoMostrar = (uri) => abertos.registrar(uri);
+  const viewAbertos = vscode.window.createTreeView('blipflow.abertos', { treeDataProvider: abertos, showCollapseAll: true });
+  const comAberto = (f: (no: NoAberto) => Promise<unknown>) => (no?: NoAberto) => (no ? f.call(abertos, no).catch(falha) : undefined);
   const comBot = (f: (alvo?: ItemBot | string, o?: any) => Promise<unknown>) => (alvo?: ItemBot | string, o?: any) => f.call(conexao, alvo, o).catch(falha);
   // Fase 4
   const acoesDoDesenho: AcoesDoDesenho = {
@@ -307,6 +333,18 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     viewBots, vigiaBots,
     vigiaBots.onDidChange(() => conexao.atualizar()), vigiaBots.onDidCreate(() => conexao.atualizar()), vigiaBots.onDidDelete(() => conexao.atualizar()),
     ctx.secrets.onDidChange(() => conexao.atualizar()),
+    viewAbertos, conexao.onDidChangeTreeData(() => abertos.atualizar()),
+    vscode.commands.registerCommand('blipflow.abrirRoteador', (alvo?: ItemBot | string, o?: Parameters<Abertos['abrirRoteador']>[1]) => abertos.abrirRoteador(alvo, o).catch(falha)),
+    vscode.commands.registerCommand('blipflow.abrirPastaDeFluxos', (pasta?: vscode.Uri) => abertos.abrirPasta(pasta instanceof vscode.Uri ? pasta : undefined).catch(falha)),
+    vscode.commands.registerCommand('blipflow.fecharFluxo', () => {
+      if (arvore.uri?.scheme === 'file') return abertos.fecharFluxo(arvore.uri).catch(falha);
+      arvore.limpar(); // um fluxo que nunca foi salvo não está na lista
+    }),
+    vscode.commands.registerCommand('blipflow.abertos.mostrar', comAberto(abertos.mostrar)),
+    vscode.commands.registerCommand('blipflow.abertos.baixar', comAberto(abertos.baixarDeNovo)),
+    vscode.commands.registerCommand('blipflow.abertos.fechar', comAberto(abertos.fechar)),
+    vscode.commands.registerCommand('blipflow.abertos.fecharTodos', () => abertos.fecharTodos().catch(falha)),
+    vscode.commands.registerCommand('blipflow.abertos.atualizar', () => abertos.atualizar()),
     vscode.workspace.onDidGrantWorkspaceTrust(() => conexao.atualizar()),
     vscode.commands.registerCommand('blipflow.bots.atualizar', () => conexao.atualizar()),
     vscode.commands.registerCommand('blipflow.criarBotsJson', () => conexao.criarBotsJson().catch(falha)),
@@ -375,7 +413,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   vscode.workspace.textDocuments.forEach((d) => diagnosticos.conferir(d));
   seguirEditor(vscode.window.activeTextEditor);
   roteiros.descobrir().catch(() => undefined);
-  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, salvarCenario, abrirDiff, conexao, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
+  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, salvarCenario, abrirDiff, conexao, abertos, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
     abrirRoteiroDev, roteiroDev: () => PainelRoteiro.aberto, usarInteracaoDoRoteiro: (i) => PainelRoteiro.usarInteracao(ctx, i) };
 }
 
