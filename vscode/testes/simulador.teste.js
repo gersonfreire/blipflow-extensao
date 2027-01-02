@@ -54,6 +54,32 @@ test('a página está no ar só se o simulador daquele código responde', async 
   anotar(certa); s.closeAllConnections(); await new Promise((ok) => s.close(ok)); assert.strictEqual(await n.paginaNoAr(raiz), null, 'desligado');
 });
 
+test('parar o simulador: pelo pedido com o código; o de versão antiga, pelo processo; desligado, não faz nada', async () => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'blipflow-parar-'));
+  const ligar = async (conhece) => {
+    const pedidos = [];
+    const s = http.createServer((req, res) => {
+      if (req.headers['x-codigo'] !== CODIGO) { res.statusCode = 403; return res.end(); }
+      if (req.method === 'POST') { pedidos.push(req.url); res.statusCode = conhece ? 200 : 404; if (conhece) res.on('finish', () => { s.close(); s.closeAllConnections(); }); }
+      return res.end('{}');
+    });
+    await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+    fs.writeFileSync(path.join(raiz, 'pagina.json'), JSON.stringify({ pagina: `http://127.0.0.1:${s.address().port}/#codigo=${CODIGO}`, pid: 4242 }));
+    return { s, pedidos };
+  };
+  const mortos = [];
+  const novo = await ligar(true);
+  assert.strictEqual(await n.pararSimulador(raiz, { matar: (p) => mortos.push(p) }), true);
+  assert.deepStrictEqual([novo.pedidos, mortos], [['/controle/desligar'], []]);
+  assert.strictEqual(await n.pararSimulador(raiz, { matar: (p) => mortos.push(p) }), false, 'já estava desligado');
+  const antigo = await ligar(false);
+  assert.strictEqual(await n.pararSimulador(raiz, { matar: (p) => { mortos.push(p); antigo.s.close(); antigo.s.closeAllConnections(); } }), true);
+  assert.deepStrictEqual(mortos, [4242]);
+  const teimoso = await ligar(false);
+  await assert.rejects(n.pararSimulador(raiz, { prazoMs: 300, matar: () => {} }), /não parou/);
+  teimoso.s.close(); teimoso.s.closeAllConnections();
+});
+
 test('o bloco pedido pela página: um nome de bot que sai da pasta é recusado', () => {
   assert.deepStrictEqual(n.blocoPedido('{"bot":"loja-dev","id":"x","bloco":"X"}'), { bot: 'loja-dev', id: 'x' });
   for (const ruim of ['', '{', 'null', '{"bot":"../fora","id":"x"}', '{"bot":"loja-dev","id":""}']) assert.strictEqual(n.blocoPedido(ruim), null, ruim);

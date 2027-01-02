@@ -54,6 +54,21 @@ export function paginaNoAr(raiz: string, prazoMs = 1500): Promise<string | null>
   });
 }
 
+const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+// Para o simulador desta pasta, tenha quem for ligado. Um de versão antiga não conhece o pedido: aí vale o processo que ele anotou.
+// Só depois de ele responder com o código daqui, para não parar outro programa. Devolve false se já estava desligado.
+export async function pararSimulador(raiz: string, { prazoMs = 5000, matar = (pid: number) => { process.kill(pid); } } = {}): Promise<boolean> {
+  if (!(await paginaNoAr(raiz))) return false;
+  const { porta, pagina } = paginaAnotada(raiz)!; const pid = lerJson(path.join(raiz, 'pagina.json'))?.pid;
+  const status = await new Promise<number>((ok) => {
+    const r = http.request({ host: '127.0.0.1', port: porta, path: '/controle/desligar', method: 'POST', headers: { 'X-Codigo': pagina.split('codigo=')[1] }, timeout: 3000 }, (res) => { res.resume(); ok(res.statusCode ?? 0); });
+    r.on('timeout', () => r.destroy()); r.on('error', () => ok(0)); r.end();
+  });
+  if (status !== 200 && (await paginaNoAr(raiz)) && Number.isInteger(pid) && pid > 0 && pid !== process.pid) { try { matar(pid); } catch { /* já tinha parado */ } }
+  for (const fim = Date.now() + prazoMs; Date.now() < fim; await espera(100)) if (!(await paginaNoAr(raiz, 500))) return true;
+  throw new Error('o simulador não parou; feche o terminal dele');
+}
+
 // Das pastas abertas, as do simulador. Se há mais de uma e só uma está ligada, é ela.
 export async function pastasDoSimulador(pastas: string[]): Promise<string[]> {
   const delas = pastas.filter(ehPastaDoSimulador);

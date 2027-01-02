@@ -1419,6 +1419,33 @@ test('o bloco que a página do simulador pede aparece no fluxo e na árvore', as
   await esperar('a árvore do fluxo', () => ext.arvore.uri && ext.arvore.uri.fsPath.toLowerCase() === fluxo.toLowerCase());
 });
 
+test('simulador: a barra diz se está ligado, e Parar o desliga', async () => {
+  const http = require('http'); const raiz = vscode.workspace.workspaceFolders[0].uri.fsPath; const codigo = 'd'.repeat(32); const pedidos = [];
+  const marca = path.join(raiz, 'simulador.json'); const pagina = path.join(raiz, 'pagina.json');
+  const s = http.createServer((req, res) => {
+    if (req.headers['x-codigo'] !== codigo) { res.statusCode = 403; return res.end(); }
+    if (req.method === 'POST') { pedidos.push(req.url); res.on('finish', () => { s.close(); s.closeAllConnections(); }); }
+    return res.end('{}');
+  });
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  try {
+    await ext.simulador.conferir();
+    assert.strictEqual(ext.simulador.mostrado, null, 'sem a pasta do simulador, nada aparece');
+    fs.writeFileSync(marca, '{}');
+    await ext.simulador.conferir();
+    assert.strictEqual(ext.simulador.mostrado, 'desligado');
+    fs.writeFileSync(pagina, JSON.stringify({ pagina: `http://127.0.0.1:${s.address().port}/#codigo=${codigo}` }));
+    await ext.simulador.conferir();
+    assert.strictEqual(ext.simulador.mostrado, 'ligado');
+    await vscode.commands.executeCommand('blipflow.pararSimulador');
+    assert.deepStrictEqual(pedidos, ['/controle/desligar']);
+    assert.strictEqual(ext.simulador.mostrado, 'desligado');
+  } finally {
+    for (const f of [marca, pagina]) fs.rmSync(f, { force: true });
+    s.close(); s.closeAllConnections(); await ext.simulador.conferir();
+  }
+});
+
 test('biblioteca de funções: nova função, jsconfig, lint no .js e no biblioteca.json, conferir', async () => {
   const pasta = path.join(TRABALHO, 'biblioteca');
   const uri = await vscode.commands.executeCommand('blipflow.novaFuncaoBiblioteca', vscode.Uri.file(pasta), { chave: 'saudacao', entradas: ['nome'], descricao: 'Bom dia com o nome', v2: false });

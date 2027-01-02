@@ -50,6 +50,7 @@ export interface ApiDaExtensao {
   desenho: (fluxo: vscode.Uri) => PainelDesenho | null;
   abrirTextos: (fluxo: vscode.Uri) => Promise<PainelTextos>;
   rascunho: IndicadorDoRascunho;
+  simulador: Simulador;
   abertos: Abertos;
   editorSubbot: EditorSubbot;
   biblioteca: Biblioteca;
@@ -381,6 +382,9 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     vscode.commands.registerCommand('blipflow.criarBotSimulado', () => conexao.criarBotSimulado().catch(falha)),
     simulador,
     vscode.commands.registerCommand('blipflow.ligarSimulador', () => simulador.ligar().catch(falha)),
+    vscode.commands.registerCommand('blipflow.pararSimulador', () => simulador.parar().catch(falha)),
+    vscode.commands.registerCommand('blipflow.reiniciarSimulador', () => simulador.reiniciar().catch(falha)),
+    vscode.commands.registerCommand('blipflow.menuDoSimulador', () => simulador.menu().catch(falha)),
     vscode.commands.registerCommand('blipflow.abrirPaginaDoSimulador', () => simulador.abrirPagina().catch(falha)),
     vscode.commands.registerCommand('blipflow.adicionarChave', comBot(conexao.adicionarChave)),
     vscode.commands.registerCommand('blipflow.esquecerChave', comBot(conexao.esquecerChave)),
@@ -466,7 +470,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   if (!arvore.uri && deAntes && fs.existsSync(deAntes)) vscode.workspace.openTextDocument(vscode.Uri.file(deAntes)).then((d) => { if (!arvore.uri && ehFluxo(d)) arvore.mostrar(d); }, () => undefined);
   abertos.abrirConhecidos().catch(() => undefined);
 
-  return { arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, reabrirConversa: (painel, estado) => PainelConversa.reabrir(ctx.extensionUri, saida, painel, lerGuardada(estado)!), salvarCenario, abrirDiff, conexao, abertos, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
+  return { simulador, arvore, espelhos, diagnosticos, variaveis, versaoBlipflow: api.versao, roteiros, comandos, gerarComparacaoMd, conversa: () => PainelConversa.aberto, abrirConversa, reabrirConversa: (painel, estado) => PainelConversa.reabrir(ctx.extensionUri, saida, painel, lerGuardada(estado)!), salvarCenario, abrirDiff, conexao, abertos, rascunho, abrirDesenho, desenho: (f: vscode.Uri) => PainelDesenho.de(f), abrirTextos, editorSubbot, biblioteca,
     abrirRoteiroDev, roteiroDev: () => PainelRoteiro.aberto, usarInteracaoDoRoteiro: (i) => PainelRoteiro.usarInteracao(ctx, i) };
 }
 

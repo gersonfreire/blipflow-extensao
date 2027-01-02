@@ -45,7 +45,7 @@ Nada é publicado no bot: você confere no Builder e publica por lá. Bots marca
 
 ## Com o simulador
 
-Bots de um Blip local de ensaio, o blipflow-simulador, aparecem como **SIMULADO**, e a chave deles não sai da máquina. **Criar bot no simulador** cria um bot novo ali, com a chave já guardada no cofre. **Levar para o simulador**, na visão Abertos, põe lá um roteador com os bots já baixados.
+A barra de status diz se ele está ligado, e o clique liga, para, reinicia ou abre a página. Bots de um Blip local de ensaio, o blipflow-simulador, aparecem como **SIMULADO**, e a chave deles não sai da máquina. **Criar bot no simulador** cria um bot novo ali, com a chave já guardada no cofre. **Levar para o simulador**, na visão Abertos, põe lá um roteador com os bots já baixados.
 
 ## Chaves e dados
 

@@ -2,7 +2,7 @@
   "name": "blipflow",
   "displayName": "Blipflow",
   "description": "Edita os scripts, simula conversas, roda roteiros, compara e desenha fluxos do Builder do Blip dentro do VS Code, com um editor de subbot com pré-visualização; baixa e grava o rascunho de bots DEV e HMG com simulação e confirmação, com as chaves no cofre do sistema; guia o roteiro de teste no bot DEV passo a passo e monta a tabela de resultados.",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "publisher": "gersonfreire",
   "license": "MIT",
   "private": true,
@@ -357,6 +357,21 @@
         "category": "Blipflow"
       },
       {
+        "command": "blipflow.pararSimulador",
+        "title": "Parar o simulador",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.reiniciarSimulador",
+        "title": "Reiniciar o simulador",
+        "category": "Blipflow"
+      },
+      {
+        "command": "blipflow.menuDoSimulador",
+        "title": "Simulador: ligar, parar, reiniciar ou abrir a página",
+        "category": "Blipflow"
+      },
+      {
         "command": "blipflow.abrirPaginaDoSimulador",
         "title": "Abrir a página do simulador (bots fictícios)",
         "category": "Blipflow"
@@ -557,13 +572,23 @@
         },
         {
           "command": "blipflow.ligarSimulador",
-          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "when": "(view == blipflow.bots || view == blipflow.abertos) && isWorkspaceTrusted && !blipflow.simuladorLigado",
           "group": "1_simulador@1"
         },
         {
           "command": "blipflow.abrirPaginaDoSimulador",
-          "when": "view == blipflow.bots && isWorkspaceTrusted",
+          "when": "(view == blipflow.bots || view == blipflow.abertos) && isWorkspaceTrusted && blipflow.simuladorLigado",
+          "group": "1_simulador@1"
+        },
+        {
+          "command": "blipflow.reiniciarSimulador",
+          "when": "(view == blipflow.bots || view == blipflow.abertos) && isWorkspaceTrusted && blipflow.simuladorLigado",
           "group": "1_simulador@2"
+        },
+        {
+          "command": "blipflow.pararSimulador",
+          "when": "(view == blipflow.bots || view == blipflow.abertos) && isWorkspaceTrusted && blipflow.simuladorLigado",
+          "group": "1_simulador@3"
         },
         {
           "command": "blipflow.esquecerChave",
@@ -788,6 +813,18 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "blipflow.ligarSimulador",
+          "when": "isWorkspaceTrusted && !blipflow.simuladorLigado"
+        },
+        {
+          "command": "blipflow.pararSimulador",
+          "when": "blipflow.simuladorLigado"
+        },
+        {
+          "command": "blipflow.reiniciarSimulador",
+          "when": "blipflow.simuladorLigado"
+        },
         {
           "command": "blipflow.abrirRoteador",
           "when": "isWorkspaceTrusted && blipflow.temBots"

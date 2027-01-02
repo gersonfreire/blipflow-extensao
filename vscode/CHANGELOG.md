@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.19.0 (02/01/2027)
+
+- **Simulador ligado ou desligado, na barra de status:** aparece quando a pasta dele está aberta. O clique abre a página, reinicia, para ou liga.
+- **Parar o simulador** e **Reiniciar o simulador**, no menu `…` das visões Abertos e Bots e na paleta. Valem mesmo para um simulador ligado fora da IDE. Os bots e as conversas ficam guardados, e a página que estava numa aba é reaberta com o endereço novo.
+
 ## 0.18.0 (02/01/2027)
 
 - **Roteadores em árvore, sozinhos:** a visão **Abertos** já mostra os roteadores do `bots.json`, com os bots de cada um embaixo e o bot em que a conversa começa. Só lista; o fluxo é baixado quando você usar. O que você fecha não volta sozinho.
