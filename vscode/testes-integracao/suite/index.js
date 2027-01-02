@@ -920,11 +920,19 @@ test('fase 3: chave no cofre, doctor, pull, backup, Recursos e push com confirma
     await vscode.commands.executeCommand('blipflow.abrirPastaDeFluxos', vscode.Uri.file(pasta));
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(solto), { preview: false });
     await esperar('o fluxo solto na lista', async () => (await filhos()).map((x) => x.tipo).join() === 'roteador,pasta,fluxo');
+    // Uma comparação com o fluxo fecha com ele. A do push, aberta acima e com outros arquivos, fica, e ao receber o foco não entra na lista.
+    const comparacoes = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((x) => x.input instanceof vscode.TabInputTextDiff).map((x) => x.label);
+    await vscode.commands.executeCommand('vscode.diff', vscode.Uri.file(solto), vscode.Uri.file(naPasta), 'solto ↔ um', { preview: false });
+    await esperar('a comparação aberta', () => comparacoes().includes('solto ↔ um'));
+    await vscode.window.showTextDocument(vscode.Uri.file(solto), { preview: false });
+    await esperar('o fluxo solto de volta na árvore', () => ext.arvore.uri && ext.arvore.uri.fsPath === vscode.Uri.file(solto).fsPath);
     await vscode.commands.executeCommand('blipflow.abertos.fechar', (await filhos(rot))[0]);
     assert.ok(!abaDe(baixado) && abaDe(solto) && fs.existsSync(baixado), 'só a aba do que foi fechado');
     await vscode.commands.executeCommand('blipflow.fecharFluxo');
     assert.ok(!abaDe(solto) && fs.existsSync(solto));
-    assert.deepStrictEqual((await filhos()).map((x) => x.tipo), ['roteador', 'pasta']);
+    assert.ok(!comparacoes().includes('solto ↔ um'), 'a comparação fecha com o fluxo');
+    await dormir(1000); // o foco passa para a aba vizinha
+    assert.deepStrictEqual((await filhos()).map((x) => x.arquivo ?? x.tipo), ['roteador', 'pasta'], comparacoes().join());
     await vscode.commands.executeCommand('blipflow.abertos.fechar', (await filhos())[0]);
     assert.deepStrictEqual((await filhos()).map((x) => x.tipo), ['pasta']);
     await vscode.commands.executeCommand('blipflow.abertos.fecharTodos');

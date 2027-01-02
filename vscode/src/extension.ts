@@ -70,11 +70,19 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
   const doExplorer = <A extends unknown[], R>(f: (...args: A) => R) => (...args: unknown[]): R => f(...(semSelecaoDoExplorer(args) as A));
   const aviso = new AvisoDeFormatar(ctx.workspaceState);
   const avisarSobreFormatar = (d: vscode.TextDocument) => { aviso.conferir(d).catch(falha); };
+  // Os arquivos de uma aba: um no editor comum, até dois numa comparação lado a lado.
+  const arquivosDaAba = (t: vscode.Tab): vscode.Uri[] => (t.input instanceof vscode.TabInputText ? [t.input.uri] : t.input instanceof vscode.TabInputTextDiff ? [t.input.original, t.input.modified] : []).filter((u) => u.scheme === 'file');
+  const abas = () => vscode.window.tabGroups.all.flatMap((g) => [...g.tabs]);
+  // Um arquivo que só está à vista numa comparação não é um fluxo que a pessoa abriu: não troca a árvore nem entra em Abertos.
+  const soComparado = (uri: vscode.Uri) => {
+    const dele = abas().filter((t) => arquivosDaAba(t).some((u) => u.toString() === uri.toString()));
+    return dele.length > 0 && dele.every((t) => t.input instanceof vscode.TabInputTextDiff);
+  };
   const seguirEditor = (ed: vscode.TextEditor | undefined) => {
     if (ed && ((ed.document.uri.scheme === 'file' && (ehFluxo(ed.document) || ed.document.fileName.endsWith('.subbot.json'))) || espelhos.meta(ed.document.uri))) avisarSobreFormatar(ed.document);
     vscode.commands.executeCommand('setContext', 'blipflow.scriptAberto', !!ed && !!espelhos.meta(ed.document.uri));
     vscode.commands.executeCommand('setContext', 'blipflow.fluxoAtivo', !!ed && ehFluxo(ed.document) && ed.document.uri.scheme === 'file');
-    if (ed && ehFluxo(ed.document) && ed.document.uri.toString() !== arvore.uri?.toString()) arvore.mostrar(ed.document);
+    if (ed && ehFluxo(ed.document) && ed.document.uri.toString() !== arvore.uri?.toString() && !soComparado(ed.document.uri)) arvore.mostrar(ed.document);
   };
   const recalcularArvore = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -119,18 +127,17 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     mostrarFluxo,
     emUso: () => arvore.uri,
     fechar: async (saiu) => {
-      const fluxoDaAba = (t: vscode.Tab): string | null => (t.input instanceof vscode.TabInputText && t.input.uri.scheme === 'file' ? espelhos.meta(t.input.uri)?.fluxo ?? t.input.uri.fsPath : null);
       const mantidos = new Set<string>();
-      for (const aba of vscode.window.tabGroups.all.flatMap((g) => [...g.tabs])) {
-        const fluxo = fluxoDaAba(aba);
-        if (fluxo && saiu(fluxo) && !(await vscode.window.tabGroups.close(aba))) mantidos.add(vscode.Uri.file(fluxo).fsPath);
+      for (const aba of abas()) {
+        const fluxos = arquivosDaAba(aba).map((u) => espelhos.meta(u)?.fluxo ?? u.fsPath).filter(saiu);
+        if (fluxos.length && !(await vscode.window.tabGroups.close(aba))) fluxos.forEach((f) => mantidos.add(vscode.Uri.file(f).fsPath));
       }
       const fora = (arquivo: string) => saiu(arquivo) && !mantidos.has(vscode.Uri.file(arquivo).fsPath);
       PainelTextos.fechar(fora); PainelDesenho.fechar(fora); PainelConversa.fechar(fora);
       if (arvore.uri?.scheme === 'file' && fora(arvore.uri.fsPath)) {
         arvore.limpar();
         const ed = vscode.window.activeTextEditor;
-        if (ed && ehFluxo(ed.document) && !(ed.document.uri.scheme === 'file' && fora(ed.document.uri.fsPath))) arvore.mostrar(ed.document);
+        if (ed && ehFluxo(ed.document) && !soComparado(ed.document.uri) && !(ed.document.uri.scheme === 'file' && fora(ed.document.uri.fsPath))) arvore.mostrar(ed.document);
       }
       return [...mantidos];
     },
@@ -383,6 +390,8 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     vscode.commands.registerCommand('blipflow.roteiroDev', (alvo?: ItemBot | string) => abrirRoteiroDev(typeof alvo === 'string' ? alvo : alvo?.nome).catch(falha)),
 
     vscode.window.onDidChangeActiveTextEditor(seguirEditor),
+    // O editor pode ficar ativo antes de a aba dele constar: um fluxo que também está numa comparação é visto aqui.
+    vscode.window.tabGroups.onDidChangeTabs((ev) => { if (ev.opened.some((t) => t.input instanceof vscode.TabInputText)) seguirEditor(vscode.window.activeTextEditor); }),
     vscode.workspace.onDidOpenTextDocument((d) => diagnosticos.agendar(d)),
     vscode.workspace.onDidCloseTextDocument((d) => diagnosticos.esquecer(d)),
     vscode.workspace.onDidChangeTextDocument((ev) => {
