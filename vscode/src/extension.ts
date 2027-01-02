@@ -78,11 +78,14 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     const dele = abas().filter((t) => arquivosDaAba(t).some((u) => u.toString() === uri.toString()));
     return dele.length > 0 && dele.every((t) => t.input instanceof vscode.TabInputTextDiff);
   };
+  const mostrarNaArvore = (ed: vscode.TextEditor | undefined) => {
+    if (ed && ehFluxo(ed.document) && ed.document.uri.toString() !== arvore.uri?.toString() && !soComparado(ed.document.uri)) arvore.mostrar(ed.document);
+  };
   const seguirEditor = (ed: vscode.TextEditor | undefined) => {
     if (ed && ((ed.document.uri.scheme === 'file' && (ehFluxo(ed.document) || ed.document.fileName.endsWith('.subbot.json'))) || espelhos.meta(ed.document.uri))) avisarSobreFormatar(ed.document);
     vscode.commands.executeCommand('setContext', 'blipflow.scriptAberto', !!ed && !!espelhos.meta(ed.document.uri));
     vscode.commands.executeCommand('setContext', 'blipflow.fluxoAtivo', !!ed && ehFluxo(ed.document) && ed.document.uri.scheme === 'file');
-    if (ed && ehFluxo(ed.document) && ed.document.uri.toString() !== arvore.uri?.toString() && !soComparado(ed.document.uri)) arvore.mostrar(ed.document);
+    mostrarNaArvore(ed);
   };
   const recalcularArvore = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -391,7 +394,10 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
 
     vscode.window.onDidChangeActiveTextEditor(seguirEditor),
     // O editor pode ficar ativo antes de a aba dele constar: um fluxo que também está numa comparação é visto aqui.
-    vscode.window.tabGroups.onDidChangeTabs((ev) => { if (ev.opened.some((t) => t.input instanceof vscode.TabInputText)) seguirEditor(vscode.window.activeTextEditor); }),
+    vscode.window.tabGroups.onDidChangeTabs((ev) => {
+      const ed = vscode.window.activeTextEditor;
+      if (ed && ev.opened.some((t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === ed.document.uri.toString())) mostrarNaArvore(ed);
+    }),
     vscode.workspace.onDidOpenTextDocument((d) => diagnosticos.agendar(d)),
     vscode.workspace.onDidCloseTextDocument((d) => diagnosticos.esquecer(d)),
     vscode.workspace.onDidChangeTextDocument((ev) => {
