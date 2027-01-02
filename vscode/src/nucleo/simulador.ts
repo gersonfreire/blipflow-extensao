@@ -39,6 +39,14 @@ export function paginaNoAr(raiz: string, prazoMs = 1500): Promise<string | null>
   });
 }
 
+// Das pastas abertas, as do simulador. Se há mais de uma e só uma está ligada, é ela.
+export async function pastasDoSimulador(pastas: string[]): Promise<string[]> {
+  const delas = pastas.filter(ehPastaDoSimulador);
+  if (delas.length < 2) return delas;
+  const ligadas = await Promise.all(delas.map((p) => paginaNoAr(p)));
+  return ligadas.filter(Boolean).length === 1 ? delas.filter((_, i) => ligadas[i]) : delas;
+}
+
 // O bloco que a pessoa clicou no depurador da página: { bot, id }, ou null.
 export function blocoPedido(texto: string): { bot: string; id: string } | null {
   let p: any; try { p = JSON.parse(texto); } catch { return null; }

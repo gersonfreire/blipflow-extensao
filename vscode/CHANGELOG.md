@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.16.1 (01/01/2027)
+
+- **Conversa simulada: o conteúdo dinâmico aparece.** Um menu montado por script (`{{menu@type}}` e `{{contentMenu}}`) ou escrito como JSON do WhatsApp era pulado como "conteúdo não simulado", e o bot parecia não responder. Agora o texto aparece, com as opções para tocar.
+- **Simulador num workspace com várias pastas:** **Ligar o simulador** e **Abrir a página do simulador** acham a pasta dele em qualquer posição. Antes, só valia a primeira pasta com `bots.json`, e a extensão pedia para abrir uma pasta que já estava aberta.
+
 ## 0.16.0 (01/01/2027)
 
 - **Planilha dos textos do bot** (em Revisar textos do bot): **Exportar planilha** grava um CSV para quem revisa fora do editor, e **Importar planilha** mostra o antes e o depois e aplica só as linhas marcadas. Texto que mudou no fluxo depois da exportação vira conflito, e um desfazer volta a planilha inteira.

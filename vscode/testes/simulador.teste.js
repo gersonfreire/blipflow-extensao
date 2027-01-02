@@ -25,6 +25,18 @@ test('liga pela configuração, pela pasta ao lado ou pelo comando instalado', (
   for (const ruim of [path.join(base, 'nada'), 'blipflow-simulador']) assert.throws(() => n.comoLigar(raiz, ruim), /não existe/);
 });
 
+test('com várias pastas abertas, acha a do simulador, mesmo que outra venha antes e tenha bots.json', async () => {
+  const a = pasta(); const b = pasta(); const projeto = a.base; fs.writeFileSync(path.join(projeto, 'bots.json'), '{}');
+  assert.deepStrictEqual(await n.pastasDoSimulador([projeto, a.raiz]), [a.raiz]);
+  assert.deepStrictEqual(await n.pastasDoSimulador([projeto]), []);
+  assert.deepStrictEqual(await n.pastasDoSimulador([a.raiz, projeto, b.raiz]), [a.raiz, b.raiz], 'duas desligadas: a pessoa escolhe');
+  const s = http.createServer((req, res) => { res.statusCode = req.headers['x-codigo'] === CODIGO ? 200 : 403; res.end('{}'); });
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  b.anotar(`http://127.0.0.1:${s.address().port}/#codigo=${CODIGO}`);
+  assert.deepStrictEqual(await n.pastasDoSimulador([a.raiz, b.raiz]), [b.raiz], 'só uma ligada: é ela');
+  await new Promise((ok) => s.close(ok));
+});
+
 test('a página anotada só vale desta máquina e com o código', () => {
   const { raiz, anotar } = pasta();
   assert.strictEqual(n.paginaAnotada(raiz), null);

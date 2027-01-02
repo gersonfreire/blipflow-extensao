@@ -16,6 +16,8 @@
 const F = require('./flow');
 const { montarFonte, valorDoRecurso } = require('./sandbox');
 const { comoNoExecutarScript } = require('./dialeto-script');
+
+const ENVIA = new Set(['SendMessage', 'SendRawMessage']); // as ações de conteúdo que mostram uma mensagem
 const { lintScript } = require('./lint-script');
 const vm = require('vm');
 const fs = require('fs');
@@ -408,7 +410,18 @@ class Conversa {
   // Texto que o bot enviaria, para mostrar na tela.
   mensagem(acao) {
     const s = acao.settings || {};
-    return this.mostrarConteudo(s.type, s.content);
+    return acao.type === 'SendRawMessage' ? this.conteudoDinamico(acao, s) : this.mostrarConteudo(s.type, s.content);
+  }
+
+  // Conteúdo dinâmico: o tipo e o conteúdo são textos, com variáveis, e o que não é text/… é um JSON.
+  conteudoDinamico(acao, s) {
+    const onde = `conteúdo dinâmico "${acao.$title || acao.type}"${this.bloco ? ` do bloco "${tira(this.bloco.$title)}"` : ''}`;
+    const tipo = tira(this.trocar(s.type || '')); let conteudo = this.trocar(comoTexto(s.rawContent) || '');
+    if (!tipo) this.aviso(`${onde} ficou sem tipo; aparece como texto, mas o Blip pode não enviar`);
+    else if (!/^text\//.test(tipo)) {
+      try { conteudo = JSON.parse(conteudo); } catch { this.aviso(`${onde} é ${tipo}, mas não é um JSON válido; aparece como está`); return { formato: tipo, texto: conteudo }; }
+    }
+    return this.desenharConteudo(tipo || 'text/plain', conteudo);
   }
 
   // Além do texto e das opções, "visual": o que serve para desenhar a mensagem (mensagens.js).
@@ -417,6 +430,11 @@ class Conversa {
     tipo = tipo || 'text/plain';
     if (typeof conteudo === 'string') conteudo = this.trocar(conteudo);
     else if (conteudo && typeof conteudo === 'object') conteudo = JSON.parse(this.trocar(JSON.stringify(conteudo)));
+    return this.desenharConteudo(tipo, conteudo);
+  }
+
+  // Com as variáveis já trocadas.
+  desenharConteudo(tipo, conteudo) {
     if (tipo === 'text/plain') return { formato: tipo, texto: String(conteudo == null ? '' : conteudo) };
     if (tipo === 'application/vnd.lime.chatstate+json') return null; // "digitando…": não aparece como mensagem
     const visual = visualDe(tipo, conteudo);
@@ -714,12 +732,12 @@ class Conversa {
       let esperou = false;
       for (const [item, c] of conteudo.entries()) {
         if (item < desde) continue;
-        if (item === desde) { /* a mensagem deste item já saiu */ } else if (c.action && c.action.type === 'SendMessage' && calado) {
+        if (item === desde) { /* a mensagem deste item já saiu */ } else if (c.action && ENVIA.has(c.action.type) && calado) {
           this.aviso(`a mensagem do bloco inicial "${passo.titulo}" não é enviada a um usuário novo (só quando a conversa volta a ele)`);
-        } else if (c.action && c.action.type === 'SendMessage') {
+        } else if (c.action && ENVIA.has(c.action.type)) {
           const m = this.mensagem(c.action);
           if (m) ev.push({ tipo: 'mensagem', ...m });
-          else ev.push({ tipo: 'acao', acao: 'SendMessage', titulo: 'Digitando', detalhe: 'mostra "digitando…"' });
+          else ev.push({ tipo: 'acao', acao: c.action.type, titulo: 'Digitando', detalhe: 'mostra "digitando…"' });
         } else if (c.action && c.action.type === 'SendMessageFromHttp' && this.conteudoDeHttp(c.action, ev)) {
           /* a resposta informada virou a mensagem */
         } else if (c.action) {

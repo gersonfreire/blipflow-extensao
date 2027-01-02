@@ -2,7 +2,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { api, blocoPedido, comoLigar, ehPastaDoSimulador, paginaNoAr } from './nucleo';
+import { api, blocoPedido, comoLigar, ehPastaDoSimulador, paginaNoAr, pastasDoSimulador } from './nucleo';
 import { avisarModoRestrito, caminhoDoBloco, ehFluxo, entradaDe, irPara } from './util';
 
 const NOME = 'Blipflow simulador';
@@ -11,23 +11,25 @@ const ESPERA_MS = 15000;
 export class Simulador implements vscode.Disposable {
   private readonly vigia = vscode.workspace.createFileSystemWatcher('**/mostrar.json');
 
-  constructor(private readonly raiz: () => string, private readonly revelarNaArvore: (fluxo: vscode.Uri, id: string) => Promise<void>, falha: (e: unknown) => void) {
+  constructor(private readonly revelarNaArvore: (fluxo: vscode.Uri, id: string) => Promise<void>, falha: (e: unknown) => void) {
     const mostrar = (uri: vscode.Uri) => { this.mostrarBloco(uri).catch(falha); };
     this.vigia.onDidChange(mostrar); this.vigia.onDidCreate(mostrar);
   }
   dispose(): void { this.vigia.dispose(); }
 
   // A pasta do simulador que está aberta; sem ela, diz o que fazer.
-  private pasta(): string | null {
+  // Num workspace com várias pastas, pode ser qualquer uma delas, não só a do projeto.
+  private async pasta(): Promise<string | null> {
     if (!vscode.workspace.isTrusted) { avisarModoRestrito('ligar o simulador roda um programa'); return null; }
-    const raiz = this.raiz();
-    if (ehPastaDoSimulador(raiz)) return raiz;
+    const pastas = await pastasDoSimulador((vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath));
+    if (pastas.length === 1) return pastas[0];
+    if (pastas.length) return (await vscode.window.showQuickPick(pastas.map((p) => ({ label: path.basename(p), description: p, p })), { placeHolder: 'Qual pasta do simulador?' }))?.p ?? null;
     vscode.window.showWarningMessage('Blipflow: abra a pasta de trabalho do simulador, a que "blipflow-simulador criar <pasta>" montou.');
     return null;
   }
 
   async ligar(): Promise<void> {
-    const raiz = this.pasta();
+    const raiz = await this.pasta();
     if (!raiz) return;
     if (await paginaNoAr(raiz)) return this.oferecerPagina('O simulador já está ligado.');
     const como = comoLigar(raiz, vscode.workspace.getConfiguration('blipflow').get<string>('simulador.caminho', '').trim());
@@ -49,7 +51,7 @@ export class Simulador implements vscode.Disposable {
 
   // Numa aba da IDE; se o editor não tem o navegador simples, no navegador do sistema.
   async abrirPagina(): Promise<void> {
-    const raiz = this.pasta();
+    const raiz = await this.pasta();
     if (!raiz) return;
     const pagina = await paginaNoAr(raiz);
     if (!pagina) {

@@ -1,6 +1,6 @@
 {
   "name": "blipflow",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Ferramentas para ler, alterar, mesclar, verificar e carregar fluxos do Builder do Blip por código, sem depender do portal.",
   "main": "src/api.js",
   "bin": {

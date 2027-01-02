@@ -122,7 +122,7 @@ export function activate(ctx: vscode.ExtensionContext): ApiDaExtensao {
     },
     conversar: (fluxo, inicio) => abrirConversa(fluxo, { inicio }),
   };
-  const simulador = new Simulador(() => conexao.raiz(), acoesDoDesenho.revelarNaArvore, falha);
+  const simulador = new Simulador(acoesDoDesenho.revelarNaArvore, falha);
   const abrirDesenho = (fluxo: vscode.Uri, foco?: string) => PainelDesenho.abrir(ctx.extensionUri, fluxo, acoesDoDesenho, foco);
   const abrirTextos = (fluxo: vscode.Uri) => PainelTextos.abrir(ctx.extensionUri, fluxo, { revelarNaArvore: acoesDoDesenho.revelarNaArvore, desenhar: abrirDesenho });
   // O arquivo (salvo ou não) é um fluxo? Se não for, avisa.
