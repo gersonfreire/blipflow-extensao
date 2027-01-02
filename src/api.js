@@ -51,6 +51,7 @@ const PC = require('./preparar-conversa');
 const INF = require('./informados');
 const DEST = require('./destinos');
 const TX = require('./textos');
+const PT = require('./planilha-textos');
 
 // Cada segredo escrito nos documentos vira "(oculto N)", o mesmo número para o mesmo valor; null fica null.
 function ocultarSegredos(...documentos) {
@@ -501,6 +502,10 @@ module.exports = {
   listarTextos: (entrada) => TX.listarTextos(abrirEntrada(entrada)),
   conferirTexto: (entrada, id, novo) => TX.conferirTexto(abrirEntrada(entrada), id, novo),
   trocarTexto: (entrada, troca) => TX.trocarTexto(abrirEntrada(entrada), troca),
+  trocarTextos: (entrada, trocas) => TX.trocarTextos(abrirEntrada(entrada), trocas),
+  // a planilha para revisão fora do editor: o CSV, e o que voltou preenchido (não grava nem muda o fluxo)
+  exportarTextos: (entrada) => PT.exportarTextos(abrirEntrada(entrada)),
+  lerPlanilhaDeTextos: (entrada, dados) => PT.lerPlanilhaDeTextos(abrirEntrada(entrada), dados),
   renomearVariavel: REN.planejar, gravarRenomeacao: REN.gravar, relatorioRenomeacao: REN.relatorio, avisosDaRenomeacao: REN.avisosDoPlano, conferirNomesDeVariavel: REN.conferirNomes,
   // versão nova da extensão nos arquivos dela, antes da tag (offline; só gravarRelease grava)
   prepararRelease: REL.prepararRelease, gravarRelease: REL.gravarRelease, relatorioRelease: REL.relatorioRelease, proximasVersoes: REL.proximasVersoes, ehPastaDaExtensao: REL.ehPastaDaExtensao,

@@ -1,22 +1,32 @@
 // Painel "Textos do bot": tudo o que o contato lê (mensagens, menus, botões, respostas inválidas) numa tabela,
 // para revisar sem abrir bloco por bloco. Aplicar muda só o texto, no editor do fluxo: Ctrl+Z desfaz, e quem
 // salva é a pessoa. O que pode dar errado (limite do WhatsApp, variável que sumiu, opção usada numa condição)
-// aparece enquanto ela escreve, e aplicar com aviso pede um segundo clique.
+// aparece enquanto ela escreve, e aplicar com aviso pede um segundo clique. Para quem revisa fora daqui, os textos
+// vão numa planilha CSV; na volta, o painel mostra antes e depois e aplica só as linhas marcadas.
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { api, AvisoDeTexto, EdicaoDeTexto, TextoDoBot, resumoDosTextos } from './nucleo';
+import { api, AvisoDeTexto, EdicaoDeTexto, PlanilhaLida, TextoDoBot, TextosTrocados, TrocaDeTexto, resumoDaExportacao, resumoDaPlanilha, resumoDosTextos } from './nucleo';
 import { docAberto, entradaDe, irPara, caminhoDoBloco, paginaDoPainel } from './util';
 
 const CORPO = `
 <div class="barra">
-  <input id="busca" type="search" placeholder="Procurar no texto ou no bloco" title="Mostra só as linhas que têm o que você digitar">
+  <span id="filtros"><input id="busca" type="search" placeholder="Procurar no texto ou no bloco" title="Mostra só as linhas que têm o que você digitar">
   <select id="bloco" title="Mostra só os textos de um bloco"></select>
-  <label><input id="soAvisos" type="checkbox"> só com aviso</label>
+  <label><input id="soAvisos" type="checkbox"> só com aviso</label></span>
   <button id="desfazer" class="sec" disabled title="Desfaz a última troca feita aqui. No editor do fluxo, Ctrl+Z faz o mesmo.">Desfazer a última troca</button>
+  <button id="exportar" class="sec" title="Grava um CSV com os textos e uma coluna vazia para o texto novo, para quem revisa fora do editor">Exportar planilha</button>
+  <button id="importar" class="sec" title="Lê a planilha revisada e mostra antes e depois. Nada muda até você aplicar.">Importar planilha</button>
   <span id="info" class="info nota"></span>
 </div>
-<table class="textos"><thead><tr><th>Bloco</th><th>Tipo</th><th>Texto</th><th>Tamanho</th></tr></thead><tbody id="linhas"></tbody></table>
-<p id="vazio" class="vazio" hidden>Nenhum texto com esse filtro.</p>`;
+<section id="planilha" hidden>
+  <h3 id="tituloDaPlanilha"></h3>
+  <p id="resumoDaPlanilha" class="nota"></p>
+  <ul id="problemas" class="avisos-texto"></ul>
+  <table id="tabelaDaPlanilha" class="da-planilha"><thead><tr><th></th><th>Bloco</th><th>Antes</th><th>Depois</th></tr></thead><tbody id="mudancas"></tbody></table>
+  <div class="botoes"><button id="aplicarPlanilha"></button> <button id="fecharPlanilha" class="sec">Fechar a planilha</button></div>
+</section>
+<div id="tabela"><table class="textos"><thead><tr><th>Bloco</th><th>Tipo</th><th>Texto</th><th>Tamanho</th></tr></thead><tbody id="linhas"></tbody></table>
+<p id="vazio" class="vazio" hidden>Nenhum texto com esse filtro.</p></div>`;
 
 export interface AcoesDosTextos {
   // Mostra o bloco na árvore (o fluxo precisa estar nela).
@@ -24,7 +34,7 @@ export interface AcoesDosTextos {
   desenhar: (fluxo: vscode.Uri, id: string) => Promise<unknown>;
 }
 
-export interface MensagemDosTextos { tipo: string; id?: string; de?: string; para?: string; aceitar?: boolean; vez?: number; indice?: number }
+export interface MensagemDosTextos { tipo: string; id?: string; de?: string; para?: string; aceitar?: boolean; vez?: number; indice?: number; trocas?: TrocaDeTexto[] }
 
 export class PainelTextos {
   private static abertos = new Map<string, PainelTextos>();
@@ -35,6 +45,9 @@ export class PainelTextos {
   private relogio: ReturnType<typeof setTimeout> | undefined;
   // As trocas feitas aqui: o texto do arquivo logo depois, e como voltar.
   private trocas: { depois: string; volta: EdicaoDeTexto[] }[] = [];
+  // A planilha aberta: os bytes ficam, para reler quando o fluxo muda.
+  private arquivo: { nome: string; dados: Uint8Array } | null = null;
+  planilha: PlanilhaLida | null = null;
   private readonly inscricoes: vscode.Disposable[] = [];
 
   static de(fluxo: vscode.Uri): PainelTextos | null { return PainelTextos.abertos.get(fluxo.toString()) ?? null; }
@@ -82,6 +95,56 @@ export class PainelTextos {
     const sujo = !!docAberto(this.fluxo)?.isDirty;
     this.painel.title = `Textos: ${path.basename(this.fluxo.fsPath)}${sujo ? ' ●' : ''}`;
     this.painel.webview.postMessage({ tipo: 'conteudo', itens: this.itens, info: `${resumoDosTextos(this.itens)}${sujo ? ' · alterações por salvar' : ''}`, desfazer: this.trocas.length > 0 });
+    if (this.arquivo) this.mostrarPlanilha();
+  }
+
+  private mostrarPlanilha(): void {
+    try { this.planilha = this.arquivo && api.lerPlanilhaDeTextos(entradaDe(this.fluxo), this.arquivo.dados); } catch (e) {
+      this.fecharPlanilha();
+      throw e;
+    }
+    this.painel.webview.postMessage({ tipo: 'planilha', nome: this.arquivo?.nome, lida: this.planilha, resumo: this.planilha && resumoDaPlanilha(this.planilha) });
+  }
+
+  private fecharPlanilha(): void { this.arquivo = null; this.planilha = null; this.painel.webview.postMessage({ tipo: 'planilha', lida: null }); }
+
+  // Grava o CSV com o texto do editor, salvo ou não.
+  async exportar(destino?: vscode.Uri): Promise<vscode.Uri | undefined> {
+    const r = api.exportarTextos(entradaDe(this.fluxo));
+    const onde = destino ?? await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(this.fluxo.fsPath.replace(/\.json$/i, '') + '.textos.csv'), filters: { 'Planilha CSV': ['csv'] }, saveLabel: 'Exportar' });
+    if (!onde) return undefined;
+    try { await vscode.workspace.fs.writeFile(onde, Buffer.from(r.csv, 'utf8')); } catch (e) {
+      throw new Error(`não consegui gravar ${path.basename(onde.fsPath)}. Se a planilha estiver aberta no Excel, feche-a e tente de novo (${(e as Error).message})`);
+    }
+    const mostrar = 'Mostrar na pasta';
+    vscode.window.showInformationMessage(`Blipflow: ${resumoDaExportacao(r)}. Ela leva os textos do bot: mande só a quem deve revisá-los.`, mostrar)
+      .then((e) => { if (e === mostrar) vscode.commands.executeCommand('revealFileInOS', onde); });
+    return onde;
+  }
+
+  async importar(origem?: vscode.Uri): Promise<PlanilhaLida | null> {
+    const de = origem ?? (await vscode.window.showOpenDialog({ canSelectMany: false, defaultUri: vscode.Uri.file(path.dirname(this.fluxo.fsPath)), filters: { 'Planilha CSV': ['csv', 'txt'] }, openLabel: 'Importar' }))?.[0];
+    if (!de) return null;
+    this.arquivo = { nome: path.basename(de.fsPath), dados: await vscode.workspace.fs.readFile(de) };
+    this.mostrarPlanilha();
+    return this.planilha;
+  }
+
+  // As linhas aceitas entram de uma vez no editor, e um "Desfazer a última troca" volta todas.
+  private async aplicarPlanilha(trocas: TrocaDeTexto[]): Promise<number> {
+    if (!trocas.length) return 0;
+    const doc = await vscode.workspace.openTextDocument(this.fluxo);
+    await this.gravarNoEditor(api.trocarTextos({ texto: doc.getText(), arquivo: this.fluxo.fsPath }, trocas));
+    this.atualizar();
+    if (!this.planilha?.mudancas.length) this.fecharPlanilha();
+    vscode.window.showInformationMessage(`Blipflow: ${trocas.length === 1 ? '1 texto trocado' : `${trocas.length} textos trocados`} no editor. Confira e salve o fluxo.`);
+    return trocas.length;
+  }
+
+  private async gravarNoEditor(r: TextosTrocados): Promise<void> {
+    if (!r.edicoes.length) return;
+    await this.editar(r.edicoes);
+    this.trocas.push({ depois: r.texto, volta: r.volta });
   }
 
   // Aplica as trocas no editor do fluxo, sem salvar. O fluxo precisa de um editor, para o Ctrl+Z valer.
@@ -102,10 +165,7 @@ export class PainelTextos {
     const avisos = api.conferirTexto(entrada, id, para);
     if (avisos.length && !m.aceitar) { this.painel.webview.postMessage({ tipo: 'avisos', id, para, avisos, aplicar: true }); return { trocou: false, avisos }; }
     const r = api.trocarTexto(entrada, { id, de, para });
-    if (r.edicoes.length) {
-      await this.editar(r.edicoes);
-      this.trocas.push({ depois: r.texto, volta: r.volta });
-    }
+    await this.gravarNoEditor(r);
     this.painel.webview.postMessage({ tipo: 'aplicado', id });
     this.atualizar();
     return { trocou: r.edicoes.length > 0, avisos };
@@ -142,6 +202,10 @@ export class PainelTextos {
       }
       case 'aplicar': return this.aplicar(m);
       case 'desfazer': return this.desfazer();
+      case 'exportar': return this.exportar();
+      case 'importar': return this.importar();
+      case 'aplicarPlanilha': return this.aplicarPlanilha(m.trocas ?? []);
+      case 'fecharPlanilha': this.fecharPlanilha(); return;
       case 'texto': if (item) await irPara(this.fluxo, item.caminho, this.coluna()); return;
       case 'bloco':
         if (item) { await irPara(this.fluxo, caminhoDoBloco(entradaDe(this.fluxo).texto, item.blocoId), this.coluna()); await this.acoes.revelarNaArvore(this.fluxo, item.blocoId); }

@@ -1,4 +1,4 @@
-// Tabela dos textos do bot: busca, filtro e edição. Quem lê, confere e troca é a extensão. Os textos entram só por
+// Tabela dos textos do bot: busca, filtro e edição, e a conferência da planilha revisada. Quem lê, confere e troca é a extensão. Os textos entram só por
 // textContent e value, nunca como HTML.
 (function () {
   const vscode = acquireVsCodeApi();
@@ -86,6 +86,58 @@
     window.scrollTo(0, rolagem);
   }
 
+  // ---- a planilha revisada ----
+
+  let mudancas = [];
+  const escolhas = new Map(); // id e texto de agora -> marcada ou não, quando a pessoa mexeu
+  const chave = (m) => `${m.id}\n${m.de}`;
+  // Sem risco, a linha já vem marcada; com conflito ou aviso, quem decide é a pessoa.
+  const marcada = (m) => escolhas.get(chave(m)) ?? (!m.conflito && !m.avisos.length);
+
+  // Um texto com o trecho que difere do outro em destaque, de palavra em palavra.
+  function comDestaque(texto, outro) {
+    const a = texto.split(/(\s+)/); const b = outro.split(/(\s+)/); let i = 0; let f = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    while (f < a.length - i && f < b.length - i && a[a.length - 1 - f] === b[b.length - 1 - f]) f++;
+    const meio = a.slice(i, a.length - f).join('');
+    return novo('div', { className: 'texto-puro' }, a.slice(0, i).join(''), ...(meio ? [novo('mark', { textContent: meio })] : []), a.slice(a.length - f).join(''));
+  }
+
+  function contarMarcadas() {
+    const n = mudancas.filter(marcada).length;
+    $('aplicarPlanilha').textContent = n === 1 ? 'Aplicar 1 texto' : `Aplicar ${n} textos`;
+    $('aplicarPlanilha').disabled = n === 0;
+  }
+
+  function linhaDaMudanca(m, i) {
+    const caixa = novo('input', { type: 'checkbox', checked: marcada(m) }); caixa.dataset.mudanca = i;
+    caixa.setAttribute('aria-label', `Aplicar o texto novo de ${m.bloco}, linha ${m.linha}`);
+    const aviso = (a, k) => {
+      const li = novo('li', { textContent: a.texto });
+      if (a.caminho) { const uso = novo('a', { href: '#', className: 'uso', textContent: a.tipo === 'script' ? 'ver o script' : 'ver a condição', title: 'Mostra no fluxo' }); uso.dataset.indice = k; li.append(' ', uso); }
+      return li;
+    };
+    const tr = novo('tr', {}, novo('td', {}, caixa),
+      novo('td', {}, novo('a', { href: '#', className: 'bloco', textContent: m.bloco, title: 'Mostra o bloco no JSON e na árvore' }), novo('div', { className: 'nota', textContent: `${m.tipo} · linha ${m.linha}` })),
+      novo('td', {}, comDestaque(m.de, m.para), ...(m.conflito ? [novo('div', { className: 'conflito' }, 'Conflito: este texto mudou no fluxo depois da exportação. Quem revisou viu:', novo('div', { className: 'texto-puro', textContent: m.naPlanilha }))] : [])),
+      novo('td', {}, comDestaque(m.para, m.de), novo('ul', { className: 'avisos-texto' }, ...m.avisos.map(aviso))));
+    tr.dataset.id = m.id; tr.dataset.mudanca = i;
+    return tr;
+  }
+
+  function mostrarPlanilha({ nome, lida, resumo }) {
+    const abria = $('planilha').hidden;
+    $('planilha').hidden = !lida; $('tabela').hidden = !!lida; $('filtros').hidden = !!lida;
+    mudancas = lida ? lida.mudancas : [];
+    if (!lida) { escolhas.clear(); filtrar(); return; }
+    $('tituloDaPlanilha').textContent = `Planilha: ${nome}`; $('resumoDaPlanilha').textContent = resumo;
+    $('problemas').replaceChildren(...[...lida.avisos, ...lida.problemas.map((p) => p.texto)].map((textContent) => novo('li', { textContent })));
+    $('mudancas').replaceChildren(...mudancas.map(linhaDaMudanca));
+    $('tabelaDaPlanilha').hidden = $('aplicarPlanilha').hidden = !mudancas.length;
+    contarMarcadas();
+    if (abria) window.scrollTo(0, 0);
+  }
+
   const relogios = new Map();
   function aplicar(id) {
     const r = rascunhos.get(id); const l = linhas.get(id);
@@ -96,6 +148,7 @@
 
   document.addEventListener('input', (e) => {
     if (e.target.id === 'busca' || e.target.id === 'bloco' || e.target.id === 'soAvisos') { filtrar(); return; }
+    if (e.target.type === 'checkbox') { escolhas.set(chave(mudancas[e.target.dataset.mudanca]), e.target.checked); contarMarcadas(); return; }
     if (e.target.tagName !== 'TEXTAREA') return;
     const id = e.target.closest('tr').dataset.id; const { item } = linhas.get(id); const para = e.target.value;
     altura(e.target);
@@ -112,13 +165,14 @@
     if (e.key === 'Escape') descartar(id);
   });
   document.addEventListener('click', (e) => {
-    if (e.target.id === 'desfazer') { enviar('desfazer'); return; }
+    if (['desfazer', 'exportar', 'importar', 'fecharPlanilha'].includes(e.target.id)) { enviar(e.target.id); return; }
+    if (e.target.id === 'aplicarPlanilha') { enviar('aplicarPlanilha', { trocas: mudancas.filter(marcada).map(({ id, de, para }) => ({ id, de, para })) }); return; }
     const tr = e.target.closest('tr[data-id]'); if (!tr) return;
     const { id } = tr.dataset; const c = e.target.classList;
     if (e.target.tagName === 'A') e.preventDefault();
     if (c.contains('aplicar')) aplicar(id);
     else if (c.contains('descartar')) descartar(id);
-    else if (c.contains('uso')) enviar('uso', { id, para: rascunhos.get(id).para, indice: Number(e.target.dataset.indice) });
+    else if (c.contains('uso')) enviar('uso', { id, para: tr.dataset.mudanca ? mudancas[tr.dataset.mudanca].para : rascunhos.get(id).para, indice: Number(e.target.dataset.indice) });
     else for (const t of ['bloco', 'texto', 'desenho']) if (c.contains(t)) enviar(t, { id });
   });
   // A largura muda com a janela e com a barra de rolagem: as alturas acompanham, e o cabeçalho fica logo abaixo da barra.
@@ -128,6 +182,8 @@
     const agora = $('linhas').offsetWidth;
     if (agora === largura) return;
     largura = agora;
+    // Escondida pela planilha, a tabela não tem medida; quando volta, as alturas são refeitas.
+    if (!agora) return;
     const comArea = [...linhas.values()].filter((l) => l.area);
     for (const l of comArea) l.area.style.height = '';
     alturas(comArea.filter((l) => !l.tr.hidden).map((l) => l.area));
@@ -142,6 +198,7 @@
       return;
     }
     if (m.tipo === 'aplicado') { rascunhos.delete(m.id); return; }
+    if (m.tipo === 'planilha') { mostrarPlanilha(m); return; }
     if (m.tipo !== 'conteudo') return;
     itens = m.itens;
     $('info').textContent = m.info; $('info').classList.remove('erro');

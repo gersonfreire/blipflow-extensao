@@ -222,3 +222,13 @@ button.grava { background: var(--vscode-inputValidation-warningBackground, #b589
 .avisos-texto { margin: 6px 0 2px; padding-left: 18px; font-size: .92em; color: var(--vscode-editorWarning-foreground); }
 .avisos-texto:empty { display: none; }
 .barra select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); padding: 3px; max-width: 260px; }
+
+/* A planilha revisada: antes e depois, uma linha por texto novo. */
+#planilha[hidden], #tabela[hidden], #filtros[hidden], #planilha [hidden] { display: none; }
+#filtros { display: contents; }
+.da-planilha td:nth-child(1) { width: 1.6em; }
+.da-planilha td:nth-child(2) { width: 18%; min-width: 7em; }
+.texto-puro { white-space: pre-wrap; overflow-wrap: anywhere; }
+.da-planilha mark { background: var(--vscode-diffEditor-insertedTextBackground); color: inherit; }
+.da-planilha td:nth-child(3) mark { background: var(--vscode-diffEditor-removedTextBackground); }
+.da-planilha .conflito { margin-top: 6px; padding-left: 8px; border-left: 3px solid var(--vscode-editorWarning-foreground); font-size: .92em; }

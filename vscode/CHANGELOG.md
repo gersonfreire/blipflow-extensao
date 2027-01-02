@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.16.0 (01/01/2027)
+
+- **Planilha dos textos do bot** (em Revisar textos do bot): **Exportar planilha** grava um CSV para quem revisa fora do editor, e **Importar planilha** mostra o antes e o depois e aplica só as linhas marcadas. Texto que mudou no fluxo depois da exportação vira conflito, e um desfazer volta a planilha inteira.
+- **Conversa simulada: `const` e `let` como no Blip.** Um script do Executar script que declara de novo o nome de um parâmetro (`function run(hora) { const hora = … }`) ou muda um `const` parava a conversa com "Identifier … has already been declared". O interpretador do Blip aceita os dois, e agora o simulador também. No Script 2.0, continuam sendo erro, como lá.
+
 ## 0.15.0 (01/01/2027)
 
 - **Revisar textos do bot** (visão Fluxo, editor do fluxo e menu do arquivo): todas as mensagens, menus e botões numa tabela, na ordem da conversa. Dá para mudar o texto ali mesmo, com aviso de limite do WhatsApp, de variável que sumiu e de opção usada numa condição. A troca fica no editor: Ctrl+Z desfaz, e nada é salvo sozinho.

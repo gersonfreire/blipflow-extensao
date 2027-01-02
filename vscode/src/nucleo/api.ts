@@ -254,18 +254,26 @@ export interface PlanoRenomeacao {
 }
 
 // Os textos que o contato lê (src/textos.js). id serve para conferir e trocar; dentro: o caminho num conteúdo bruto.
-export interface AvisoDeTexto { tipo: 'vazio' | 'limite' | 'variavel' | 'condicao' | 'script' | 'cartao'; texto: string; caminho?: Caminho }
+export interface AvisoDeTexto { tipo: 'vazio' | 'limite' | 'variavel' | 'condicao' | 'script' | 'cartao' | 'caracteres'; texto: string; caminho?: Caminho }
 export interface TextoDoBot {
   id: string; blocoId: string; bloco: string; semCaminho: boolean; tipo: string; texto: string; tamanho: number; limite: number | null;
   caminho: Caminho; dentro: Caminho | null; copias: Caminho[]; editavel: boolean; motivo: string | null; avisos: AvisoDeTexto[];
 }
 // Um trecho do arquivo (deslocamentos, fim exclusivo) e o que entra no lugar.
 export interface EdicaoDeTexto { inicio: number; fim: number; texto: string }
+export interface TrocaDeTexto { id: string; de: string; para: string }
+export interface TextosTrocados { texto: string; edicoes: EdicaoDeTexto[]; volta: EdicaoDeTexto[] }
+// O que voltou na planilha (src/planilha-textos.js). Em conflito, "de" é o texto do fluxo agora e "naPlanilha", o que quem revisou viu.
+export interface MudancaDaPlanilha extends TrocaDeTexto { linha: number; blocoId: string; bloco: string; tipo: string; conflito: boolean; naPlanilha: string | null; avisos: AvisoDeTexto[] }
+export interface PlanilhaLida { mudancas: MudancaDaPlanilha[]; problemas: { linha: number; texto: string }[]; iguais: number; vazias: number; avisos: string[] }
 
 export interface BlipflowApi {
   listarTextos(entrada: EntradaFluxo): TextoDoBot[];
   conferirTexto(entrada: EntradaFluxo, id: string, novo: string): AvisoDeTexto[];
-  trocarTexto(entrada: EntradaFluxo, troca: { id: string; de: string; para: string }): { texto: string; edicoes: EdicaoDeTexto[]; volta: EdicaoDeTexto[] };
+  trocarTexto(entrada: EntradaFluxo, troca: TrocaDeTexto): TextosTrocados;
+  trocarTextos(entrada: EntradaFluxo, trocas: TrocaDeTexto[]): TextosTrocados;
+  exportarTextos(entrada: EntradaFluxo): { csv: string; linhas: number; ocultos: number; porScript: number };
+  lerPlanilhaDeTextos(entrada: EntradaFluxo, dados: string | Uint8Array): PlanilhaLida;
   VERSAO_API: number;
   versao: string;
   lerFluxo(entrada: string | EntradaTexto | object): { fluxo: Record<string, any>; globais: unknown; envelope: boolean; crlf: boolean; blocos: number };

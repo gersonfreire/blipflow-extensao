@@ -4,6 +4,7 @@
 // combine com o lint-script e com o teste real no [DEV].
 const vm = require('vm');
 const { semComentarios } = require('./lint-script');
+const { comoNoExecutarScript } = require('./dialeto-script');
 
 // O valor de um Recurso, ou de um campo dele em {{resource.nome@campo@subcampo}} (Recurso JSON).
 // undefined: o Recurso ou o campo não existe.
@@ -41,7 +42,7 @@ function montarFonte(fonte, recursos, { ignorar = () => false } = {}) {
 }
 
 function executar(fonte, recursos, args = [], funcao = 'run') {
-  const pronto = montarFonte(fonte, recursos);
+  const pronto = comoNoExecutarScript(montarFonte(fonte, recursos));
   const ctx = vm.createContext({});
   vm.runInContext(pronto, ctx, { timeout: 1000 });
   return vm.runInContext(`${funcao}.apply(null, ${JSON.stringify(args)})`, ctx, { timeout: 1000 });

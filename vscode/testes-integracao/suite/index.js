@@ -1106,6 +1106,39 @@ test('textos do bot: aplica no editor sem salvar, avisa antes, e desfaz', async 
   painel.painel.dispose();
 });
 
+test('planilha dos textos: exporta, traz de volta só o que for aceito, aponta conflito e desfaz de uma vez', async () => {
+  const doc = await abrirFluxo('fluxo-planilha.json', 'fluxo-loja.json');
+  const antes = doc.getText();
+  const painel = await vscode.commands.executeCommand('blipflow.revisarTextos', doc.uri);
+  const csv = vscode.Uri.file(doc.uri.fsPath.replace(/\.json$/, '.textos.csv'));
+  await painel.exportar(csv);
+  // Sem nada escrito na coluna "Texto novo", não há o que aplicar.
+  assert.deepStrictEqual((await painel.importar(csv)).mudancas, []);
+  const [a, b] = painel.itens.filter((i) => i.editavel && i.tipo === 'mensagem' && !i.texto.includes('{{') && !i.texto.includes('\n'));
+  const linhas = fs.readFileSync(csv.fsPath, 'utf8').split('\r\n');
+  const escrever = (x, novo) => { const i = linhas.findIndex((l) => l.includes(`"${x.texto}";""`)); assert.ok(i > 0, x.texto); linhas[i] = linhas[i].replace(`"${x.texto}";""`, () => `"${x.texto}";"${novo}"`); };
+  escrever(a, 'Olá, ação! 😀'); escrever(b, 'Outro texto');
+  fs.writeFileSync(csv.fsPath, linhas.join('\r\n'));
+  let lida = await painel.importar(csv);
+  assert.deepStrictEqual(lida.mudancas.map((m) => [m.para, m.conflito]), [['Olá, ação! 😀', false], ['Outro texto', false]]);
+  assert.strictEqual(doc.getText(), antes, 'importar não muda o fluxo');
+  await tirarPrint('planilha');
+  // Um texto que mudou no fluxo depois da exportação vira conflito.
+  await painel.receber({ tipo: 'aplicar', id: b.id, de: b.texto, para: 'Mudou no fluxo', aceitar: true });
+  assert.deepStrictEqual(painel.planilha.mudancas.map((m) => m.conflito), [false, true]);
+  await painel.receber({ tipo: 'desfazer' });
+  lida = painel.planilha;
+  const trocas = lida.mudancas.map(({ id, de, para }) => ({ id, de, para }));
+  assert.strictEqual(await painel.receber({ tipo: 'aplicarPlanilha', trocas }), 2);
+  assert.ok(doc.getText().includes('Olá, ação! 😀') && doc.getText().includes('Outro texto') && doc.isDirty);
+  assert.strictEqual(painel.planilha, null, 'sem mudança que falte, a planilha fecha');
+  await painel.receber({ tipo: 'desfazer' });
+  assert.strictEqual(doc.getText(), antes, 'um desfazer volta todas');
+  await desfazer(doc);
+  painel.painel.dispose();
+  fs.rmSync(csv.fsPath, { force: true });
+});
+
 test('editor do subbot: formulário grava no .subbot.json, renomeia ligações e mostra a pré-visualização', async () => {
   const pasta = path.join(EX, 'subbot');
   const arq = path.join(pasta, 'formulario.subbot.json');

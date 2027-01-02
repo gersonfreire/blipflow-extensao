@@ -15,6 +15,7 @@
 // feitas: usam as respostas de um arquivo (--http) ou ficam sem resultado, com aviso.
 const F = require('./flow');
 const { montarFonte, valorDoRecurso } = require('./sandbox');
+const { comoNoExecutarScript } = require('./dialeto-script');
 const { lintScript } = require('./lint-script');
 const vm = require('vm');
 const fs = require('fs');
@@ -473,7 +474,8 @@ class Conversa {
         let r;
         try {
           if (lint.erros && this.regras.has('script-recusado')) throw new Error(`o Blip recusaria: ${lint.achados.filter((x) => x.nivel === 'erro').map((x) => x.msg).join('; ')}`);
-          const fonte = montarFonte(this.trocarNoScript(s.source || ''), this.recursos, { ignorar: (ref) => this.comEspaco(ref) });
+          const montada = montarFonte(this.trocarNoScript(s.source || ''), this.recursos, { ignorar: (ref) => this.comEspaco(ref) });
+          const fonte = a.type === 'ExecuteScript' ? comoNoExecutarScript(montada) : montada;
           const ctx = vm.createContext(a.type === 'ExecuteScriptV2' ? S2.apis(this, (url, o) => this.buscarDoScript(titulo, url, o)) : {});
           if (this.aoCriarContexto) this.aoCriarContexto(ctx);
           vm.runInContext(fonte, ctx, { timeout: 1000 });

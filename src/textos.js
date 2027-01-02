@@ -132,9 +132,10 @@ function listarTextos({ lido, prefixo }) {
   })));
 }
 
+const SUMIU = 'esse texto não está mais no fluxo; atualize a tabela';
 function acharTexto(entrada, id) {
   const item = listarTextos(entrada).find((x) => x.id === id);
-  if (!item) throw new Error('esse texto não está mais no fluxo; atualize a tabela');
+  if (!item) throw new Error(SUMIU);
   return item;
 }
 
@@ -179,8 +180,9 @@ function usosDaOpcao({ lido, prefixo }, item, novo) {
 }
 
 // O que pode dar errado com o texto novo: [{ tipo: 'vazio' | 'limite' | 'variavel' | 'condicao' | 'script', texto, caminho? }].
-function conferirTexto(entrada, id, novo) {
-  const item = acharTexto(entrada, id);
+const conferirTexto = (entrada, id, novo) => avisosDoNovo(entrada, acharTexto(entrada, id), novo);
+
+function avisosDoNovo(entrada, item, novo) {
   if (novo === item.texto) return [];
   if (!comTexto(novo)) return [{ tipo: 'vazio', texto: 'o texto ficou vazio' }];
   const antes = variaveisDe(item.texto); const agora = variaveisDe(novo);
@@ -211,20 +213,29 @@ function edicoesDe(entrada, item, para) {
 
 // Troca o texto de um item. de: o texto que a pessoa viu; se o do fluxo já é outro, recusa. Devolve { texto (o arquivo inteiro),
 // edicoes: [{ inicio, fim, texto }], volta (as edições que desfazem, no texto novo) }.
-function trocarTexto(entrada, { id, de, para }) {
-  const item = acharTexto(entrada, id);
-  if (!item.editavel) throw new Error(`esse texto não dá para mudar aqui: ${item.motivo}`);
-  if (item.texto !== de) throw new Error('o texto mudou no fluxo depois que a tabela foi lida; confira e tente de novo');
-  if (typeof para !== 'string') throw new Error('o texto novo deve ser um texto');
-  if (para === item.texto && !item.avisos.some((a) => a.tipo === 'cartao')) return { texto: entrada.texto, edicoes: [], volta: [] };
-  const edicoes = edicoesDe(entrada, item, para);
+const trocarTexto = (entrada, troca) => trocarTextos(entrada, [troca]);
+
+// Várias trocas de uma vez: ou todas valem, ou nenhuma.
+function trocarTextos(entrada, trocas) {
+  const itens = new Map(listarTextos(entrada).map((x) => [x.id, x]));
+  if (new Set(trocas.map((t) => t.id)).size < trocas.length) throw new Error('há mais de uma troca para o mesmo texto');
+  const edicoes = trocas.flatMap((t) => edicoesDaTroca(entrada, itens.get(t.id), t)).sort((a, b) => a.inicio - b.inicio);
   let texto = ''; let ate = 0; const volta = [];
   for (const e of edicoes) {
     texto += entrada.texto.slice(ate, e.inicio);
     volta.push({ inicio: texto.length, fim: texto.length + e.texto.length, texto: entrada.texto.slice(e.inicio, e.fim) });
     texto += e.texto; ate = e.fim;
   }
-  return { texto: texto + entrada.texto.slice(ate), edicoes, volta };
+  return { texto: entrada.texto === null ? null : texto + entrada.texto.slice(ate), edicoes, volta };
 }
 
-module.exports = { listarTextos, conferirTexto, trocarTexto };
+function edicoesDaTroca(entrada, item, { de, para }) {
+  if (!item) throw new Error(SUMIU);
+  if (!item.editavel) throw new Error(`esse texto não dá para mudar aqui: ${item.motivo}`);
+  if (item.texto !== de) throw new Error('o texto mudou no fluxo depois que a tabela foi lida; confira e tente de novo');
+  if (typeof para !== 'string') throw new Error('o texto novo deve ser um texto');
+  if (para === item.texto && !item.avisos.some((a) => a.tipo === 'cartao')) return [];
+  return edicoesDe(entrada, item, para);
+}
+
+module.exports = { listarTextos, conferirTexto, avisosDoNovo, trocarTexto, trocarTextos, variaveisDe };
